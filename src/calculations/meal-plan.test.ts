@@ -69,6 +69,15 @@ describe("buildMealPlan", () => {
     expect(plan.meals[3].items.find((i) => i.role === "carb")!.food.id).toBe("nin-rice");
   });
 
+  it("never suggests a food the person has banned, even if they had chosen it", () => {
+    const banned = ["ifct-l003", "tofu"];
+    const plan = buildMealPlan(target(2400, 140, 70), DEFAULT_MEAL_SLOTS, "athletic", { diet: "veg", choices: { lunch: { protein: { foodId: "tofu" } } }, avoidFoodIds: banned }, pool);
+    const ids = plan.meals.flatMap((m) => m.items.flatMap((i) => [i.food.id, ...i.options.map((o) => o.id)]));
+    for (const id of banned) expect(ids).not.toContain(id);
+    expect(plan.meals[1].items.find((i) => i.role === "protein")!.food.id).not.toBe("tofu");
+    expect(plan.totals.proteinG).toBeGreaterThan(140 * 0.85);
+  });
+
   it("works with only the built-in foods", () => {
     const plan = buildMealPlan(target(2200, 140, 65), DEFAULT_MEAL_SLOTS, "lean", { diet: "nonveg", choices: {} }, FOODS);
     expect(plan.meals.every((m) => m.items.length > 0)).toBe(true);

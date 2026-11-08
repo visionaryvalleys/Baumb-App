@@ -1,0 +1,15 @@
+Fill the Decisions table first. Then add one row per dish you eat often and cannot find as a single food. Leave a nutrient blank when you do not know it.
+,,,,,
+Decisions,,,,,
+Item,What to enter,Example,Your answer,,
+Confirm before saving,yes or no. yes means the person sees the estimate and taps save. Nothing is written until then.,yes,,,
+Remember a confirmed dish for this person,yes or no. yes means the next time they log the same dish we reuse their accepted numbers.,yes,,,
+Share a confirmed dish with other people,yes or no. no keeps one person's guess on their account only.,no,,,
+How they will log,text or photo or both.,both,,,
+Languages they will type,List them. Mixed lines are fine.,"English, Hindi",,,
+,,,,,
+Dishes you want the AI to estimate. One dish per row. Three dishes are enough to start.,,,,,
+Dish name,How you would type it,Portion in your own words,Photo or text,Calories if you know them,Protein grams if you know them,Carbs grams if you know them,Fat grams if you know them,Fibre grams if you know them
+Masala dosa,1 masala dosa with chutney and sambar,1 dosa and 1 small bowl of sambar,text,,,,,
+,,,,,,,,
+,,,,,,,,

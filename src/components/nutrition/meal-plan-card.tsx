@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, Dumbbell, RotateCcw, Utensils } from "lucide-react";
-import { DEFAULT_MEAL_PLAN, DIET_LABELS, ROLE_LABELS, buildMealPlan, type PlannedItem, type PlannedMeal } from "@/calculations/meal-plan";
+import { DEFAULT_MEAL_PLAN, DIET_LABELS, ROLE_LABELS, buildMealPlan, proteinChoices, type PlannedItem, type PlannedMeal } from "@/calculations/meal-plan";
 import { eatingHabit } from "@/calculations/eating-habit";
 import { quantityForGrams } from "@/calculations/nutrition";
 import { bmi } from "@/calculations/targets";
@@ -207,6 +207,20 @@ export function MealPlanCard({
           : `Your BMI is ${index.toFixed(1)}. Portions use foods common in India and stay inside the calories set for you.`;
 
   const update = (next: Partial<MealPlanPrefs>) => actions.setMealPlan({ ...prefs, ...next });
+  const avoid = prefs.avoidFoodIds ?? [];
+  const proteins = useMemo(() => proteinChoices(prefs.diet, goal, foods), [prefs.diet, goal, foods]);
+  function toggleAvoid(foodId: string) {
+    const nextAvoid = avoid.includes(foodId) ? avoid.filter((id) => id !== foodId) : [...avoid, foodId];
+    const choices = { ...prefs.choices };
+    if (!avoid.includes(foodId)) {
+      for (const slotId of Object.keys(choices)) {
+        const slot = { ...choices[slotId] };
+        for (const role of Object.keys(slot) as MealRole[]) if (slot[role]?.foodId === foodId) delete slot[role];
+        choices[slotId] = slot;
+      }
+    }
+    update({ avoidFoodIds: nextAvoid, choices });
+  }
   const setChoice = (slotId: string, role: MealRole, choice: { foodId: string; grams?: number } | null) => {
     const slot = { ...prefs.choices[slotId] };
     if (choice) slot[role] = choice;
@@ -240,6 +254,27 @@ export function MealPlanCard({
           Each meal below is one list. Swap a food or set the grams, then tap Add.
         </p>
         <p className="text-[13px] leading-relaxed text-white/60">{bmiNote} This is not medical advice.</p>
+        {proteins.length > 0 && (
+          <div className="mt-3 min-w-0 max-w-full">
+            <p className="text-[12px] font-semibold text-white/70">Leave these out</p>
+            <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
+              {proteins.map((food) => {
+                const off = avoid.includes(food.id);
+                return (
+                  <button
+                    key={food.id}
+                    type="button"
+                    aria-pressed={off}
+                    onClick={() => toggleAvoid(food.id)}
+                    className={cn("min-h-11 min-w-0 max-w-full rounded-control border px-3 text-left text-[13px] leading-snug", off ? "border-brand/50 bg-brand/15 text-white" : "border-white/10 bg-white/[0.04] text-white/70")}
+                  >
+                    {food.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <p className="mt-2 text-[13px] leading-relaxed text-white/70">{habit.message}</p>
         {trainingDay && (
           <p className="mt-3 flex gap-2 rounded-lg bg-brand/10 px-3 py-2 text-[13px] text-white/75">

@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const text = typeof body.text === "string" ? body.text : "";
     const image = readMealImage(typeof body.image === "string" ? body.image : undefined);
     if (!text.trim() && !image) throw new HttpError(400, "Describe the meal or add a photo.");
-    const meal = await estimateMeal(text, image);
+    const meal = await estimateMeal(text, image, { userId: user.id, aiConsent: user.aiConsent });
     return Response.json(meal);
   } catch (err) {
     return errorResponse(err);

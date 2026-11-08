@@ -13,6 +13,16 @@ export interface ChatMessage {
   content: string;
 }
 
+interface Usage {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_creation_input_tokens?: number;
+  cache_read_input_tokens?: number;
+}
+type OnUsage = (usage: { inputTokens: number; outputTokens: number; totalTokens: number }) => void;
+
+const inputOf = (u: Usage) => (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+
 /** The first block is identical on every call, so it is marked for prompt caching (cheaper, faster). */
 function systemBlocks(cached: string, extra?: string) {
   const blocks: { type: "text"; text: string; cache_control?: { type: "ephemeral" } }[] = [{ type: "text", text: cached, cache_control: { type: "ephemeral" } }];
@@ -44,10 +54,10 @@ async function failure(res: Response): Promise<HttpError> {
 }
 
 /** One request whose answer is guaranteed to match `schema` (structured outputs). */
-export async function claudeJson<T>(opts: { system: string; prompt: string; schema: object; maxTokens: number; effort: Effort; timeoutMs: number; image?: { mimeType: string; data: string } }): Promise<T> {
+export async function claudeJson<T>(opts: { system: string; prompt: string; schema: object; maxTokens: number; effort: Effort; timeoutMs: number; image?: { mimeType: string; data: string }; model?: string; onUsage?: OnUsage }): Promise<T> {
   const res = await post(
     {
-      model: AI_MODEL,
+      model: opts.model ?? AI_MODEL,
       max_tokens: opts.maxTokens,
       system: systemBlocks(opts.system),
       messages: [{
@@ -64,7 +74,12 @@ export async function claudeJson<T>(opts: { system: string; prompt: string; sche
     AbortSignal.timeout(opts.timeoutMs),
   );
   if (!res.ok) throw await failure(res);
-  const data = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
+  const data = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: Usage };
+  if (data.usage) {
+    const inputTokens = inputOf(data.usage);
+    const outputTokens = data.usage.output_tokens ?? 0;
+    opts.onUsage?.({ inputTokens, outputTokens, totalTokens: inputTokens + outputTokens });
+  }
   if (data.stop_reason === "max_tokens") throw new HttpError(502, "The answer was cut off.");
   const text = data.content?.find((b) => b.type === "text")?.text;
   if (!text) throw new HttpError(502, "No answer came back.");
@@ -72,12 +87,12 @@ export async function claudeJson<T>(opts: { system: string; prompt: string; sche
 }
 
 /** Streams only the answer text. Errors before the first byte become an HttpError; later ones end the stream. */
-export async function claudeStream(opts: { system: string; context?: string; messages: ChatMessage[]; maxTokens: number; effort: Effort; signal: AbortSignal; timeoutMs: number }): Promise<ReadableStream<Uint8Array>> {
+export async function claudeStream(opts: { system: string; context?: string; messages: ChatMessage[]; maxTokens: number; effort: Effort; signal: AbortSignal; timeoutMs: number; model?: string; onUsage?: OnUsage }): Promise<ReadableStream<Uint8Array>> {
   const upstream = new AbortController();
   const signal = AbortSignal.any([opts.signal, upstream.signal, AbortSignal.timeout(opts.timeoutMs)]);
   const res = await post(
     {
-      model: AI_MODEL,
+      model: opts.model ?? AI_MODEL,
       max_tokens: opts.maxTokens,
       stream: true,
       system: systemBlocks(opts.system, opts.context),
@@ -91,6 +106,7 @@ export async function claudeStream(opts: { system: string; context?: string; mes
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   const encoder = new TextEncoder();
   let buffer = "";
+  let inputTokens = 0;
 
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -111,7 +127,12 @@ export async function claudeStream(opts: { system: string; context?: string; mes
             .map((l) => l.slice(5).trim())
             .join("");
           if (!data) continue;
-          const msg = JSON.parse(data) as { type: string; delta?: { type: string; text?: string }; error?: { message?: string } };
+          const msg = JSON.parse(data) as { type: string; delta?: { type: string; text?: string }; error?: { message?: string }; message?: { usage?: Usage }; usage?: Usage };
+          if (msg.type === "message_start" && msg.message?.usage) inputTokens = inputOf(msg.message.usage);
+          if (msg.type === "message_delta" && msg.usage) {
+            const outputTokens = msg.usage.output_tokens ?? 0;
+            opts.onUsage?.({ inputTokens, outputTokens, totalTokens: inputTokens + outputTokens });
+          }
           if (msg.type === "content_block_delta" && msg.delta?.type === "text_delta" && msg.delta.text) {
             controller.enqueue(encoder.encode(msg.delta.text));
             return;

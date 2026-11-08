@@ -1,5 +1,5 @@
 import "server-only";
-import type { AiJsonOptions, AiStreamOptions } from "./ai";
+import type { AiJsonOptions, AiStreamOptions, TokenUsage } from "./ai";
 import { HttpError } from "./http";
 
 const API_URL = "https://api.openai.com/v1/responses";
@@ -38,11 +38,23 @@ interface OutputItem {
   content?: { type: string; text?: string; refusal?: string }[];
 }
 
+interface Usage {
+  input_tokens?: number;
+  output_tokens?: number;
+  total_tokens?: number;
+}
+
+function usageOf(u: Usage): TokenUsage {
+  const inputTokens = u.input_tokens ?? 0;
+  const outputTokens = u.output_tokens ?? 0;
+  return { inputTokens, outputTokens, totalTokens: u.total_tokens ?? inputTokens + outputTokens };
+}
+
 /** One request whose answer is guaranteed to match `schema` (strict structured outputs). */
 export async function openaiJson<T>(opts: AiJsonOptions): Promise<T> {
   const res = await post(
     {
-      model: OPENAI_MODEL,
+      model: opts.model ?? OPENAI_MODEL,
       instructions: opts.system,
       input: [{
         role: "user",
@@ -62,7 +74,8 @@ export async function openaiJson<T>(opts: AiJsonOptions): Promise<T> {
     AbortSignal.timeout(opts.timeoutMs),
   );
   if (!res.ok) throw await failure(res);
-  const data = (await res.json()) as { status?: string; incomplete_details?: { reason?: string }; output?: OutputItem[] };
+  const data = (await res.json()) as { status?: string; incomplete_details?: { reason?: string }; output?: OutputItem[]; usage?: Usage };
+  if (data.usage) opts.onUsage?.(usageOf(data.usage));
   if (data.status === "incomplete") throw new HttpError(502, data.incomplete_details?.reason === "max_output_tokens" ? "The answer was cut off." : "The answer was incomplete.");
   const parts = data.output?.find((o) => o.type === "message")?.content ?? [];
   if (parts.some((p) => p.type === "refusal")) throw new HttpError(502, "No answer came back.");
@@ -77,7 +90,7 @@ export async function openaiStream(opts: AiStreamOptions): Promise<ReadableStrea
   const signal = AbortSignal.any([opts.signal, upstream.signal, AbortSignal.timeout(opts.timeoutMs)]);
   const res = await post(
     {
-      model: OPENAI_MODEL,
+      model: opts.model ?? OPENAI_MODEL,
       // The fixed instructions come first so every request shares a cacheable prefix; the user's data follows.
       instructions: opts.system,
       input: [...(opts.context ? [{ role: "developer", content: opts.context }] : []), ...opts.messages],
@@ -114,6 +127,7 @@ export async function openaiStream(opts: AiStreamOptions): Promise<ReadableStrea
         .join("");
       if (!data || data === "[DONE]") continue;
       const msg = JSON.parse(data) as StreamEvent;
+      if (msg.response?.usage) opts.onUsage?.(usageOf(msg.response.usage));
       if (msg.type === "response.output_text.delta") return msg.delta ?? "";
       if (msg.type === "response.completed") return null;
       if (msg.type === "response.incomplete") throw new StreamEnd(msg.response?.incomplete_details?.reason === "max_output_tokens" ? "…" : "");
@@ -163,7 +177,7 @@ interface StreamEvent {
   code?: string;
   message?: string;
   error?: { code?: string; message?: string };
-  response?: { incomplete_details?: { reason?: string }; error?: { code?: string; message?: string } };
+  response?: { incomplete_details?: { reason?: string }; error?: { code?: string; message?: string }; usage?: Usage };
 }
 
 class StreamEnd extends Error {

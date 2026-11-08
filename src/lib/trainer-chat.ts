@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { localTrainerAnswer } from "./local-trainer";
+import { markAiConsentNeeded } from "./session";
 
 export interface ChatTurn {
   id: string;
@@ -96,7 +97,8 @@ export async function askTrainer(question: string, context: string) {
       signal: controller.signal,
     });
     if (!res.ok || !res.body) {
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+      if (body.code === "ai_consent_required") markAiConsentNeeded();
       return patchLast({ content: body.error ?? "Ostin Trainer couldn't answer right now. Please try again.", failed: true }, false);
     }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

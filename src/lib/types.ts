@@ -223,6 +223,8 @@ export interface MealPlanPrefs {
   diet: DietPreference;
   /** By meal slot id, then role. */
   choices: Record<string, Partial<Record<MealRole, MealPlanChoice>>>;
+  /** Catalogue ids the meal plan must not suggest, such as paneer. Absent on older journals. */
+  avoidFoodIds?: string[];
 }
 
 /* ───────────── Module 06/07 — Workouts ───────────── */

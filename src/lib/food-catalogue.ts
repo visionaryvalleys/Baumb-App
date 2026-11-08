@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Food } from "./types";
 
-const CACHE_KEY = "baumb:foods:v1";
+const CACHE_KEY = "baumb:foods:v2";
 
 export type CatalogueStatus = "idle" | "loading" | "ready" | "offline";
 
@@ -46,7 +46,7 @@ function readCache(): Food[] | null {
   }
 }
 
-/** Foods come from the Postgres catalogue (/api/foods). A local copy keeps logging working offline. */
+/** The shared catalogue is empty. A dish is estimated when the person types or photographs it. */
 export function loadFoodCatalogue(): Promise<void> {
   if (current.status === "ready") return Promise.resolve();
   pending ??= (async () => {
@@ -61,8 +61,7 @@ export function loadFoodCatalogue(): Promise<void> {
         window.localStorage.setItem(CACHE_KEY, JSON.stringify(foods));
       } catch {}
     } catch {
-      const foods = cached ?? ((await import("@/data/indian-foods.json")).default as Food[]);
-      set({ foods, status: "offline" });
+      set({ foods: [], status: "offline" });
     } finally {
       pending = null;
     }

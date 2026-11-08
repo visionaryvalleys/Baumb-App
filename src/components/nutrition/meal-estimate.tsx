@@ -5,8 +5,10 @@ import { Camera, Plus } from "lucide-react";
 import { parseKnownMacros } from "@/calculations/meal-text";
 import { localMinutes, zonedInstant } from "@/lib/date";
 import { useToday } from "@/lib/hooks";
+import { markAiConsentNeeded } from "@/lib/session";
 import { actions, newId, useAppState } from "@/lib/store";
 import type { LocalDate, NutritionProfile } from "@/lib/types";
+import { AiConsentCard, useAiConsentNeeded } from "../ai-consent";
 
 interface DraftItem extends NutritionProfile {
   name: string;
@@ -43,6 +45,8 @@ export function MealEstimate({ date }: { date: LocalDate }) {
   const [error, setError] = useState<string | null>(null);
   const [counted, setCounted] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askedConsent, setAskedConsent] = useState(false);
+  const needsConsent = useAiConsentNeeded();
 
   function save(items: DraftItem[], note: string) {
     const minutes = date === today ? localMinutes(Date.now(), profile.timezone) : 12 * 60;
@@ -82,12 +86,21 @@ export function MealEstimate({ date }: { date: LocalDate }) {
         save([{ ...known.nutrition, name: known.name, grams: 0 }], "");
         return;
       }
+      if (needsConsent) {
+        setAskedConsent(true);
+        return;
+      }
       const res = await fetch("/api/nutrition/estimate", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text: typed, image }),
       });
-      const body = (await res.json()) as { items?: DraftItem[]; note?: string; error?: string };
+      const body = (await res.json()) as { items?: DraftItem[]; note?: string; error?: string; code?: string };
+      if (body.code === "ai_consent_required") {
+        markAiConsentNeeded();
+        setAskedConsent(true);
+        return;
+      }
       if (!res.ok || !body.items?.length) {
         setError(body.error ?? "The estimate didn't come back. If you know the macros, type them, for example: " + EXAMPLE_MACROS + ".");
         return;
@@ -135,6 +148,7 @@ export function MealEstimate({ date }: { date: LocalDate }) {
           <Plus className="size-4" aria-hidden /> {busy ? "Counting…" : "Log meal"}
         </button>
       </div>
+      {askedConsent && needsConsent && <AiConsentCard />}
       {error && <p className="text-sm text-red-200" role="alert">{error}</p>}
       {counted && <p className="text-sm leading-snug text-[#CDCBCA]">{counted}</p>}
     </form>

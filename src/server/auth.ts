@@ -12,6 +12,7 @@ export interface SessionUser {
   email: string;
   name: string;
   hasPassword: boolean;
+  aiConsent: boolean;
 }
 
 function scryptAsync(password: string, salt: Buffer, keyLen: number, opts: { N: number; r: number; p: number }): Promise<Buffer> {
@@ -62,12 +63,12 @@ export async function createSession(userId: string, userAgent: string | null): P
 export async function getSessionUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const rows = await query<{ id: string; email: string; name: string; has_password: boolean }>(
-    "SELECT u.id, u.email, u.name, (u.password_hash IS NOT NULL) AS has_password FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()",
+  const rows = await query<{ id: string; email: string; name: string; has_password: boolean; ai_consent: boolean }>(
+    "SELECT u.id, u.email, u.name, (u.password_hash IS NOT NULL) AS has_password, (u.ai_consent_at IS NOT NULL) AS ai_consent FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()",
     [hashToken(token)],
   );
   const row = rows[0];
-  return row ? { id: row.id.toLowerCase(), email: row.email, name: row.name, hasPassword: row.has_password } : null;
+  return row ? { id: row.id.toLowerCase(), email: row.email, name: row.name, hasPassword: row.has_password, aiConsent: row.ai_consent } : null;
 }
 
 export async function destroySession(): Promise<void> {

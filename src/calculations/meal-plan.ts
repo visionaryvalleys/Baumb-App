@@ -114,9 +114,9 @@ const STYLE_FIRST: Record<Style, Partial<Record<MealKind, Partial<Record<MealRol
 
 const allowed = (diet: Diet) => (c: Candidate) => c.diet === "v" || (c.diet === "e" && diet !== "veg") || (c.diet === "n" && diet === "nonveg");
 
-/** Foods offered for a role, best match for the goal first. Only foods present in `pool` are returned. */
-export function roleOptions(kind: MealKind, role: MealRole, diet: Diet, style: Style, pool: Map<string, Food>): Food[] {
-  const list = (CANDIDATES[kind][role] ?? []).filter(allowed(diet)).filter((c) => pool.has(c.id));
+/** Foods offered for a role, best match for the goal first. Only foods present in `pool` are returned. `avoid` is the person's ban list. */
+export function roleOptions(kind: MealKind, role: MealRole, diet: Diet, style: Style, pool: Map<string, Food>, avoid?: ReadonlySet<string>): Food[] {
+  const list = (CANDIDATES[kind][role] ?? []).filter(allowed(diet)).filter((c) => pool.has(c.id) && !avoid?.has(c.id));
   const first = STYLE_FIRST[style][kind]?.[role] ?? [];
   const rank = (c: Candidate) => {
     const i = first.indexOf(c.id);
@@ -208,6 +208,7 @@ function roundGrams(grams: number, unitGrams: number | null, role: MealRole): nu
 export function buildMealPlan(target: NutritionTarget, slots: MealSlot[], goal: GoalType, prefs: MealPlanPrefs, foods: Food[], habit?: EatingHabit | null): MealPlanResult {
   const style = goalStyle(goal);
   const pool = new Map(foods.map((f) => [f.id, f]));
+  const avoid = new Set(prefs.avoidFoodIds ?? []);
   const active = activeMealSlots(slots);
   const kinds = active.map(mealKind);
   const shareTotal = kinds.reduce((s, k) => s + SHARE[k], 0) || 1;
@@ -224,9 +225,10 @@ export function buildMealPlan(target: NutritionTarget, slots: MealSlot[], goal: 
     };
     const chosen = prefs.choices[slot.id] ?? {};
     const drafts = ROLES[kind].flatMap((role) => {
-      const options = rankFoodsForHabit(roleOptions(kind, role, prefs.diet, style, pool), habit, role);
+      const options = rankFoodsForHabit(roleOptions(kind, role, prefs.diet, style, pool, avoid), habit, role);
       const pick = chosen[role];
-      const food = (pick && (pool.get(pick.foodId) ?? null)) || options[0];
+      const picked = pick && !avoid.has(pick.foodId) ? (pool.get(pick.foodId) ?? null) : null;
+      const food = picked || options[0];
       if (!food) return [];
       const edited = pick?.foodId === food.id && pick.grams != null;
       const unitGrams = isWhole(kind, role, food.id) ? (food.servings[0]?.grams ?? null) : null;
@@ -253,3 +255,14 @@ export function buildMealPlan(target: NutritionTarget, slots: MealSlot[], goal: 
 }
 
 export const DEFAULT_MEAL_PLAN: MealPlanPrefs = { diet: "nonveg", choices: {} };
+
+/** Protein foods this diet can be offered, so the ban list only shows foods the plan might use. */
+export function proteinChoices(diet: Diet, goal: GoalType, foods: Food[]): Food[] {
+  const style = goalStyle(goal);
+  const pool = new Map(foods.map((f) => [f.id, f]));
+  const seen = new Map<string, Food>();
+  for (const kind of ["breakfast", "main", "snack"] as MealKind[]) {
+    for (const food of roleOptions(kind, "protein", diet, style, pool)) seen.set(food.id, food);
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+}

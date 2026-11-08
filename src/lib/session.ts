@@ -11,6 +11,8 @@ export interface AccountUser {
   email: string;
   name: string;
   hasPassword?: boolean;
+  /** False when AI features must ask first; unknown right after sign-in until the server says so. */
+  aiConsent?: boolean;
 }
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "error";
@@ -307,6 +309,22 @@ export async function savePassword(password: string, confirm: string, currentPas
     });
     if (status === 200 && body.saved) return null;
     return body.error ?? `Request failed (${status}).`;
+  } catch {
+    return "Can't reach Ostin. Check your connection and try again.";
+  }
+}
+
+/** Called when the server refuses an AI request for lack of consent, so the app asks before trying again. */
+export function markAiConsentNeeded() {
+  if (snapshot.user && snapshot.user.aiConsent !== false) set({ user: { ...snapshot.user, aiConsent: false } });
+}
+
+export async function grantAiConsent(): Promise<string | null> {
+  try {
+    const { status, body } = await api<{ aiConsent?: boolean; error?: string }>("/api/auth/ai-consent", { method: "POST", body: JSON.stringify({ consent: "yes" }) });
+    if (status !== 200 || !body.aiConsent) return body.error ?? `Request failed (${status}).`;
+    if (snapshot.user) set({ user: { ...snapshot.user, aiConsent: true } });
+    return null;
   } catch {
     return "Can't reach Ostin. Check your connection and try again.";
   }

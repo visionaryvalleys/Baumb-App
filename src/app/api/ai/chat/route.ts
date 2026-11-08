@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { CHAT_EFFORT, type ChatMessage, aiEnabled, aiStream } from "@/server/ai";
+import { type ChatMessage, aiEnabled } from "@/server/ai";
+import { models } from "@/server/ai-models";
 import { getSessionUser } from "@/server/auth";
 import { HttpError, assertSameOrigin, errorResponse, readJson } from "@/server/http";
 import { Semaphore, limitPerUser } from "@/server/limits";
@@ -61,16 +62,11 @@ export async function POST(req: NextRequest) {
     req.signal.addEventListener("abort", release, { once: true });
     let stream: ReadableStream<Uint8Array>;
     try {
-      stream = await aiStream({
-        system: SYSTEM,
-        context: context ? `User data from Ostin:\n${context}` : "The user has no data in Ostin yet.",
-        messages,
-        maxTokens: 4_000,
-        effort: CHAT_EFFORT,
-        signal: req.signal,
-        timeoutMs: 90_000,
-        cacheKey: "baumb-chat",
-      });
+      ({ stream } = await models.stream(
+        "trainer_chat",
+        { system: SYSTEM, context: context ? `User data from Ostin:\n${context}` : "The user has no data in Ostin yet.", messages, signal: req.signal },
+        { userId: user.id, aiConsent: user.aiConsent },
+      ));
     } catch (err) {
       release();
       throw err;

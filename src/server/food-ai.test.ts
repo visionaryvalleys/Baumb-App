@@ -34,7 +34,8 @@ vi.mock("./foods", async () => ({
 }));
 
 const aiJson = vi.fn();
-vi.mock("./ai", () => ({ aiModel: () => "test-model", FOOD_EFFORT: "medium", aiEnabled: () => true, aiJson: (...args: unknown[]) => aiJson(...args) }));
+vi.mock("./ai", () => ({ aiEnabled: () => true }));
+vi.mock("./ai-models", () => ({ models: { json: async (...args: unknown[]) => ({ value: await aiJson(...args), provider: "gemini", model: "test-model", failedOver: [] }) } }));
 
 const { resolveFoods } = await import("./food-ai");
 
@@ -54,18 +55,18 @@ beforeEach(() => {
 
 describe("resolveFoods", () => {
   it("makes one AI call when many users type the same food at once, then serves it from memory", async () => {
-    answer([{ ...blank, key: "idli", kind: "database", databaseId: "nin-idli" }]);
+    answer([{ ...blank, key: "idli", kind: "new", name: "Idli", category: "Breakfast", per100g: { calories: 150, proteinG: 5.2, carbsG: 31.5, fatG: 0.4, fiberG: 2.6, alcoholG: 0 }, servings: [{ label: "1 piece", grams: 50 }], reference: "IFCT 2017" }]);
     const results = await Promise.all(Array.from({ length: 50 }, (_, i) => resolveFoods([i % 2 ? "idlis" : "Idli"])));
     expect(aiJson).toHaveBeenCalledTimes(1);
-    expect(results.every((r) => r[0].status === "matched" && r[0].food?.id === "nin-idli")).toBe(true);
-    expect(queries.some((q) => q.includes("INSERT INTO food_keys"))).toBe(true);
+    expect(results.every((r) => r[0].status === "estimated" && r[0].food?.name === "Idli")).toBe(true);
+    expect(queries.some((q) => q.includes("INSERT"))).toBe(false);
 
     const again = await resolveFoods(["idli"]);
-    expect(again[0].status).toBe("matched");
+    expect(again[0].status).toBe("estimated");
     expect(aiJson).toHaveBeenCalledTimes(1);
   });
 
-  it("batches different new foods into one AI call and stores validated ones", async () => {
+  it("batches different new foods into one AI call and does not write them to the database", async () => {
     answer([
       {
         ...blank,
@@ -81,7 +82,8 @@ describe("resolveFoods", () => {
     ]);
     const [a, b] = await Promise.all([resolveFoods(["paneer tikka"]), resolveFoods(["asdfgh"])]);
     expect(aiJson).toHaveBeenCalledTimes(1);
-    expect(a[0]).toMatchObject({ status: "estimated", food: { id: "ai-paneer-tikka" } });
+    expect(a[0]).toMatchObject({ status: "estimated", food: { id: "ai-paneer-tikka", name: "Paneer tikka" } });
+    expect(queries.some((q) => q.includes("INSERT"))).toBe(false);
     expect(b[0]).toMatchObject({ status: "not_food", food: null });
   });
 
@@ -95,6 +97,13 @@ describe("resolveFoods", () => {
   it("reuses the answer for every spelling of a food already resolved above", async () => {
     const [r] = await resolveFoods(["idlis"]);
     expect(r.key).toBe("idli");
+    expect(r.status).toBe("estimated");
+    expect(aiJson).not.toHaveBeenCalled();
+  });
+
+  it("never asks the model for someone who hasn't allowed AI", async () => {
+    const [r] = await resolveFoods(["sabudana khichdi"], false);
+    expect(r.status).toBe("unavailable");
     expect(aiJson).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,7 @@ import { buildHealthContext } from "@/lib/health-context";
 import { useSession } from "@/lib/session";
 import { getState, useAppState } from "@/lib/store";
 import { type ChatTurn, askTrainer, clearTrainer, stopTrainer, useTrainerChat } from "@/lib/trainer-chat";
+import { AiConsentCard, useAiConsentNeeded } from "./ai-consent";
 import { cn } from "./ui";
 
 const SUGGESTIONS = [
@@ -163,6 +164,7 @@ export function TrainerChat() {
   const session = useSession();
   const { profile } = useAppState();
   const { turns, streaming } = useTrainerChat(session.user?.id ?? null);
+  const needsConsent = useAiConsentNeeded();
   const listRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const lastContent = turns.at(-1)?.content;
@@ -232,7 +234,7 @@ export function TrainerChat() {
       </div>
 
       <div className="-mx-4 bg-[#0b100e]/55 px-3 pb-[4.75rem] pt-2 backdrop-blur-md">
-        <Composer id="trainer-input" onSend={send} streaming={streaming} placeholder="Ask anything…" />
+        {needsConsent ? <AiConsentCard /> : <Composer id="trainer-input" onSend={send} streaming={streaming} placeholder="Ask anything…" />}
         <p className="mt-2 text-center text-[11px] leading-snug text-white/35">{DISCLAIMER}</p>
       </div>
     </div>
@@ -243,6 +245,7 @@ export function TrainerChat() {
 export function TrainerSheet() {
   const session = useSession();
   const { turns, streaming } = useTrainerChat(session.user?.id ?? null);
+  const needsConsent = useAiConsentNeeded();
   const listRef = useRef<HTMLDivElement>(null);
   const lastContent = turns.at(-1)?.content;
 
@@ -265,7 +268,7 @@ export function TrainerSheet() {
         ))}
       </div>
       <div className="mt-3">
-        <Composer id="trainer-sheet" onSend={(text) => ask(text)} streaming={streaming} placeholder="Ask" />
+        {needsConsent ? <AiConsentCard /> : <Composer id="trainer-sheet" onSend={(text) => ask(text)} streaming={streaming} placeholder="Ask" />}
       </div>
     </div>
   );
@@ -276,6 +279,7 @@ export function TrainerPrompt() {
   const router = useRouter();
   const session = useSession();
   const { turns, streaming } = useTrainerChat(session.user?.id ?? null);
+  const needsConsent = useAiConsentNeeded();
 
   function send(text: string) {
     ask(text);
@@ -297,7 +301,7 @@ export function TrainerPrompt() {
           </Link>
         )}
       </div>
-      <Composer id="trainer-prompt-input" onSend={send} />
+      {needsConsent ? <AiConsentCard /> : <Composer id="trainer-prompt-input" onSend={send} />}
       <div className="mt-3 flex flex-wrap gap-2">
         {SUGGESTIONS.slice(0, 3).map((s) => (
           <button

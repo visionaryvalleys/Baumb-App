@@ -1,5 +1,6 @@
 import "server-only";
-import { aiEnabled, aiJson, type AiImage } from "./ai";
+import { aiEnabled, type AiImage } from "./ai";
+import { type AiCaller, models } from "./ai-models";
 import { HttpError } from "./http";
 
 export interface EstimatedItem {
@@ -26,32 +27,6 @@ If a quantity is given, use it. If it is not, use a typical home portion and say
 A photograph cannot see oil, sugar or the depth of a bowl. Say that in the note when it matters.
 If the text or photo is not a meal, return no items.
 Keep the note to one sentence. This is an estimate, not a laboratory measurement.`;
-
-const SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    items: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          name: { type: "string" },
-          grams: { type: "number" },
-          calories: { type: "number" },
-          proteinG: { type: "number" },
-          carbsG: { type: "number" },
-          fatG: { type: "number" },
-          fiberG: { type: "number" },
-        },
-        required: ["name", "grams", "calories", "proteinG", "carbsG", "fatG", "fiberG"],
-      },
-    },
-    note: { type: "string" },
-  },
-  required: ["items", "note"],
-};
 
 function num(value: unknown, max: number) {
   const n = typeof value === "number" ? value : Number(value);
@@ -85,23 +60,14 @@ export function readMealImage(dataUrl: string | undefined): AiImage | undefined 
   return { mimeType: match[1] as AiImage["mimeType"], data };
 }
 
-export async function estimateMeal(text: string, image?: AiImage): Promise<MealEstimate> {
+export async function estimateMeal(text: string, image: AiImage | undefined, caller: AiCaller): Promise<MealEstimate> {
   if (!aiEnabled()) throw new HttpError(503, "Meal estimates aren't available until a model key is configured.");
   const prompt = text.trim()
     ? `Meal:\n${text.trim().slice(0, 1000)}`
     : "Estimate the meal in the photograph. Name each food you can see.";
   let raw: MealEstimate;
   try {
-    raw = await aiJson<MealEstimate>({
-      system: SYSTEM,
-      prompt,
-      schema: SCHEMA,
-      maxTokens: 600,
-      effort: "low",
-      timeoutMs: 45_000,
-      cacheKey: "baumb-meal-estimate",
-      image,
-    });
+    raw = (await models.json<MealEstimate>("meal_estimate", { system: SYSTEM, prompt, image }, caller)).value;
   } catch (err) {
     if (err instanceof HttpError) throw err;
     const name = err instanceof Error ? err.name : "";

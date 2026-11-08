@@ -170,3 +170,24 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS password_resets_user ON password_resets (user_id);
+
+-- One row per AI model call: the task, who it was for (null for shared work such as food lookup), which provider and model
+-- answered, tokens used and the outcome. No prompt or answer text. The app deletes rows older than 90 days.
+CREATE TABLE IF NOT EXISTS ai_requests (
+  id            UUID PRIMARY KEY,
+  user_id       UUID REFERENCES users (id) ON DELETE CASCADE,
+  task          TEXT NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'ok', 'failed')),
+  provider      TEXT,
+  model         TEXT,
+  failed_over   TEXT NOT NULL DEFAULT '',
+  input_tokens  INT NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+  output_tokens INT NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+  total_tokens  INT NOT NULL DEFAULT 0 CHECK (total_tokens >= 0),
+  latency_ms    INT,
+  error         TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at   TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ai_requests_created ON ai_requests (created_at);
+CREATE INDEX IF NOT EXISTS ai_requests_user_task_created ON ai_requests (user_id, task, created_at) WHERE user_id IS NOT NULL;

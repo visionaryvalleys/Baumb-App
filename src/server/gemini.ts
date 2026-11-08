@@ -1,5 +1,5 @@
 import "server-only";
-import type { AiJsonOptions, AiStreamOptions } from "./ai";
+import type { AiJsonOptions, AiStreamOptions, TokenUsage } from "./ai";
 import { HttpError } from "./http";
 
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -7,9 +7,9 @@ const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
 
-async function post(action: string, body: object, signal: AbortSignal): Promise<Response> {
+async function post(model: string, action: string, body: object, signal: AbortSignal): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${API_BASE}/${GEMINI_MODEL}:${action}`, {
+    const res = await fetch(`${API_BASE}/${model}:${action}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY!.trim() },
       body: JSON.stringify(body),
@@ -36,6 +36,19 @@ interface Candidate {
   finishReason?: string;
 }
 
+interface UsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  totalTokenCount?: number;
+}
+
+function usageOf(u: UsageMetadata): TokenUsage {
+  const inputTokens = u.promptTokenCount ?? 0;
+  const outputTokens = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
+  return { inputTokens, outputTokens, totalTokens: u.totalTokenCount ?? inputTokens + outputTokens };
+}
+
 const textOf = (c: Candidate | undefined) =>
   (c?.content?.parts ?? [])
     .filter((p) => !p.thought && p.text)
@@ -45,6 +58,7 @@ const textOf = (c: Candidate | undefined) =>
 /** One request whose answer is guaranteed to match `schema` (structured output). */
 export async function geminiJson<T>(opts: AiJsonOptions): Promise<T> {
   const res = await post(
+    opts.model ?? GEMINI_MODEL,
     "generateContent",
     {
       systemInstruction: { parts: [{ text: opts.system }] },
@@ -60,7 +74,8 @@ export async function geminiJson<T>(opts: AiJsonOptions): Promise<T> {
     AbortSignal.timeout(opts.timeoutMs),
   );
   if (!res.ok) throw await failure(res);
-  const data = (await res.json()) as { candidates?: Candidate[] };
+  const data = (await res.json()) as { candidates?: Candidate[]; usageMetadata?: UsageMetadata };
+  if (data.usageMetadata) opts.onUsage?.(usageOf(data.usageMetadata));
   const candidate = data.candidates?.[0];
   if (candidate?.finishReason === "MAX_TOKENS") throw new HttpError(502, "The answer was cut off.");
   const text = textOf(candidate);
@@ -73,6 +88,7 @@ export async function geminiStream(opts: AiStreamOptions): Promise<ReadableStrea
   const upstream = new AbortController();
   const signal = AbortSignal.any([opts.signal, upstream.signal, AbortSignal.timeout(opts.timeoutMs)]);
   const res = await post(
+    opts.model ?? GEMINI_MODEL,
     "streamGenerateContent?alt=sse",
     {
       // The fixed instructions come first so requests share a cacheable prefix; the user's data follows.
@@ -108,7 +124,8 @@ export async function geminiStream(opts: AiStreamOptions): Promise<ReadableStrea
         .map((l) => l.slice(5).trim())
         .join("");
       if (!data) continue;
-      const msg = JSON.parse(data) as { candidates?: Candidate[]; error?: { code?: number; message?: string } };
+      const msg = JSON.parse(data) as { candidates?: Candidate[]; usageMetadata?: UsageMetadata; error?: { code?: number; message?: string } };
+      if (msg.usageMetadata) opts.onUsage?.(usageOf(msg.usageMetadata));
       if (msg.error) {
         console.error(`[ai] Gemini stream error: ${msg.error.message ?? data.slice(0, 500)}`);
         throw new HttpError(msg.error.code === 429 ? 503 : 502, msg.error.code === 429 ? "Ostin is busy right now. Try again in a minute." : "Ostin couldn't answer right now.");

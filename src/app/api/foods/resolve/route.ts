@@ -21,8 +21,8 @@ export async function POST(req: NextRequest) {
       throw new HttpError(400, `Send up to ${MAX_NAMES} food names.`);
     }
 
-    const results = await resolveFoods(names as string[]);
-    return Response.json({ results, ai: aiEnabled() }, { headers: { "Cache-Control": "no-store" } });
+    const results = await resolveFoods(names as string[], user.aiConsent);
+    return Response.json({ results, ai: aiEnabled() && user.aiConsent }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return errorResponse(err);
   }

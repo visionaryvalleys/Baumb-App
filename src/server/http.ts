@@ -5,6 +5,7 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -39,7 +40,7 @@ export async function readJson<T>(req: NextRequest, maxBytes: number): Promise<T
 }
 
 export function errorResponse(err: unknown) {
-  if (err instanceof HttpError) return Response.json({ error: err.message }, { status: err.status });
+  if (err instanceof HttpError) return Response.json(err.code ? { error: err.message, code: err.code } : { error: err.message }, { status: err.status });
   console.error(err);
   const dbDown = err instanceof Error && /ConnectionError|ESOCKET|ETIMEOUT|ELOGIN|ECONNREFUSED|ENOTFOUND|ECONNRESET|EAI_AGAIN|ETIMEDOUT|Connection terminated|DATABASE_URL/i.test(`${err.name} ${(err as { code?: string }).code ?? ""} ${err.message}`);
   return Response.json({ error: dbDown ? "Ostin is temporarily unavailable. Please try again in a moment." : "Something went wrong." }, { status: dbDown ? 503 : 500 });
