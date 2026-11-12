@@ -331,19 +331,6 @@ main :where(article, section) :where(p, h1, h2, h3) {
   }
 }
 
-.music-sheet {
-  position: fixed;
-  top: calc(3.5rem + 1px);
-  right: 0;
-  bottom: calc(4rem + max(0.4rem, env(safe-area-inset-bottom)));
-  left: 0;
-  z-index: 35;
-  display: flex;
-  flex-direction: column;
-  background: #080808;
-  animation: sheetUp 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
 @keyframes sheetDown {
   from {
     transform: translateY(0);

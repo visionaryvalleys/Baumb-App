@@ -22,7 +22,6 @@ type Frame = {
 const SECTIONS: Frame[] = [
   { id: "workout", word: "Session", title: "Today's session", place: "Workout", href: "/workouts/new", src: "/archive/archive-workout.jpg", note: "The same session as Let’s workout: the day’s plan, the timer, and the sets." },
   { id: "meals", word: "Meals", title: "Meals", place: "Nutrition", href: "/nutrition", src: "/archive/archive-meals.jpg", note: "What you have eaten today, against the calories on your plan." },
-  { id: "music", word: "Music", title: "Music", place: "Music", href: "/music", src: "/archive/archive-music.jpg", note: "Your playlists, saved songs, and recent hits." },
   { id: "transform", word: "Progress", title: "Transformation", place: "Progress", href: "/transformation", src: "/archive/archive-transform.jpg", note: "Where your weight trend sits against the target on your goal." },
   { id: "calendar", word: "Calendar", title: "Calendar", place: "Calendar", href: "/calendar", src: "/archive/archive-calendar.jpg", note: "Each day keeps the meals, workouts and weight you logged." },
   { id: "review", word: "Review", title: "Weekly review", place: "Review", href: "/calendar?line=1", src: "/archive/archive-review.jpg", note: "The week's check against the plan. Nothing here changes a target on its own." },
