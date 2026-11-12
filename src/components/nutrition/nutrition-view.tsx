@@ -11,7 +11,10 @@ import { actions, useAppState } from "@/lib/store";
 import type { MealItem, NutritionProfile } from "@/lib/types";
 import { DateNav } from "../date-nav";
 import { cn } from "../ui";
+import { FoodSearch } from "./food-search";
 import { MealEstimate } from "./meal-estimate";
+import { MyProducts } from "./product-entry";
+import { MyRecipes } from "./recipe-builder";
 import { VacationCard } from "./vacation-card";
 
 const RED = "#D41514";
@@ -152,6 +155,18 @@ export function NutritionView() {
           <DateNav date={date} today={today} onChange={setDate} />
         </div>
         <MealEstimate date={date} />
+      </section>
+
+      <section className="glass min-w-0 max-w-full p-4">
+        <FoodSearch date={date} />
+      </section>
+
+      <section className="glass min-w-0 max-w-full p-4">
+        <MyRecipes date={date} />
+      </section>
+
+      <section className="glass min-w-0 max-w-full p-4">
+        <MyProducts date={date} />
       </section>
 
       <section className="glass min-w-0 max-w-full p-4">

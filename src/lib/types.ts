@@ -205,6 +205,20 @@ export interface MealItem extends Timestamped {
   /** A `MealSlot` id (legacy logs use a `MealType`). */
   meal: string;
   nutrition: NutritionProfile;
+  /**
+   * Where the numbers came from when the food database was used: the record, its kind and the time its values were
+   * current, so the snapshot above can always be traced back. Older logs don't have it.
+   */
+  source?: MealItemSource;
+}
+
+export interface MealItemSource {
+  type: "food" | "recipe" | "product";
+  id: string;
+  /** ISO time of the record's values when logged (facts are versioned, never overwritten). */
+  version: string;
+  /** Nutrients the record did not know; their snapshot values are 0 only because the field is required. */
+  incomplete?: string[];
 }
 
 export type NutritionTarget = NutritionProfile;

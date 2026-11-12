@@ -2,9 +2,9 @@ import type { NextRequest } from "next/server";
 import { MAX_FOOD_KEY } from "@/calculations/food-key";
 import { aiEnabled } from "@/server/ai";
 import { getSessionUser } from "@/server/auth";
-import { resolveFoods } from "@/server/food-ai";
 import { HttpError, assertSameOrigin, errorResponse, readJson } from "@/server/http";
 import { limitPerUser } from "@/server/limits";
+import { resolvePhrases } from "@/server/nutrition/resolve";
 
 const MAX_NAMES = 12;
 
@@ -21,7 +21,8 @@ export async function POST(req: NextRequest) {
       throw new HttpError(400, `Send up to ${MAX_NAMES} food names.`);
     }
 
-    const results = await resolveFoods(names as string[], user.aiConsent);
+    // Database first (reference foods + this person's own), AI only for phrases nothing matches; AI answers are kept as provisional foods.
+    const results = await resolvePhrases(user, names as string[]);
     return Response.json({ results, ai: aiEnabled() && user.aiConsent }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return errorResponse(err);
