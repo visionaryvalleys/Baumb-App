@@ -81,6 +81,18 @@ CREATE TABLE IF NOT EXISTS board_award (
 );
 INSERT INTO board_award (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 
+-- A report hides a board name for the reporter. The review link sets approved_at and hides that same name for everyone.
+CREATE TABLE IF NOT EXISTS board_reports (
+  id               UUID PRIMARY KEY,
+  reporter_id      UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  reported_user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  display_name     TEXT NOT NULL,
+  token_hash       TEXT NOT NULL UNIQUE,
+  approved_at      TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS board_reports_reported ON board_reports (reported_user_id);
+
 -- One-time password reset. The code and the page link are stored only as hashes.
 CREATE TABLE IF NOT EXISTS password_resets (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),

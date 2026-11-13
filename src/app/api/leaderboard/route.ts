@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { BOARD_VISIBLE_DAYS } from "@/lib/board-client";
 import { getSessionUser } from "@/server/auth";
+import { nameMasks } from "@/server/board-report";
 import { query } from "@/server/db";
 import { HttpError, assertSameOrigin, errorResponse, readJson } from "@/server/http";
 
@@ -42,9 +43,18 @@ function weekKey(value: Date | string | null): string {
 async function standingsFor(userId: string) {
   const scores = await query<ScoreRow>("SELECT user_id, display_name, workout_count, workout_days, eligible, g_balance, week_count, week_start FROM board_scores WHERE week_count >= $1 ORDER BY week_count DESC, display_name ASC", [BOARD_VISIBLE_DAYS]);
   const award = (await query<AwardRow>("SELECT winner_user_id, winner_name, workout_count, announced_at FROM board_award WHERE id = 1"))[0];
+  const masks = await nameMasks(userId, [
+    ...scores.map((row) => ({ id: row.user_id, name: row.display_name })),
+    ...(award?.winner_user_id ? [{ id: award.winner_user_id, name: award.winner_name ?? "" }] : []),
+  ]);
+  const shown = (id: string, name: string) => {
+    const mask = masks.get(`${id}\n${name}`);
+    return { name: mask ? "" : name, hidden: mask === "hidden", removed: mask === "removed" };
+  };
   return {
     standings: scores.map((row) => ({
-      name: row.display_name,
+      id: row.user_id,
+      ...shown(row.user_id, row.display_name),
       workoutCount: row.workout_count,
       workoutDays: row.workout_days,
       eligible: row.workout_days >= 2 && row.workout_count >= 1,
@@ -56,7 +66,7 @@ async function standingsFor(userId: string) {
     })),
     award:
       award?.winner_user_id && award.announced_at
-        ? { name: award.winner_name ?? "Athlete", workoutCount: award.workout_count ?? 0, announcedAt: award.announced_at.toISOString() }
+        ? { ...shown(award.winner_user_id, award.winner_name ?? "Athlete"), workoutCount: award.workout_count ?? 0, announcedAt: award.announced_at.toISOString() }
         : null,
   };
 }

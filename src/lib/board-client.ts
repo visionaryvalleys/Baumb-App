@@ -19,7 +19,10 @@ export function completedDaysThisWeek(workouts: Workout[], today: string): numbe
 }
 
 export interface BoardStanding {
+  id: string;
   name: string;
+  hidden: boolean;
+  removed: boolean;
   workoutCount: number;
   workoutDays: number;
   eligible: boolean;
@@ -27,6 +30,7 @@ export interface BoardStanding {
   weekCount: number;
   weekStart: string;
   leader: boolean;
+  you: boolean;
 }
 
 export interface BoardAward {
@@ -56,6 +60,18 @@ export async function publishBoard(state: AppState): Promise<void> {
       weekStart: startOfWeek(todayKey(state.profile.timezone)),
     }),
   });
+}
+
+/** Hides that board name for this account and emails the review address. */
+export async function reportBoardName(userId: string, reason: string): Promise<string | null> {
+  const res = await fetch("/api/leaderboard/report", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ userId, reason }),
+  });
+  if (res.ok) return null;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  return body?.error ?? "The report could not be sent.";
 }
 
 export async function loadBoard(): Promise<BoardSnapshot | null> {

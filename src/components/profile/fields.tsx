@@ -5,6 +5,7 @@ import { EQUIPMENT_LABELS, EXPERIENCE_DETAILS, EXPERIENCE_LABELS, GOAL_LIST, LIF
 import { STRENGTH_LEVELS, strengthProfile, strengthTestLifts, type StrengthLevel } from "@/calculations/strength";
 import { bmi } from "@/calculations/targets";
 import { MAX_SESSION_MINUTES, MIN_SESSION_MINUTES } from "@/calculations/workout";
+import { nameDiscouraged } from "@/lib/board-name";
 import { deviceTimezone } from "@/lib/date";
 import type { EquipmentAccess, Experience, Goal, GoalType, HealthCondition, InjuryArea, Lifestyle, Profile, Sex, SplitPreference, StrengthTest, UnitSystem } from "@/lib/types";
 import { cmToFeetInches, feetInchesToCm, fromDisplayWeight, toDisplayWeight, weightUnit } from "@/lib/units";
@@ -249,6 +250,7 @@ export function AboutFields({ d, set, errors }: { d: ProfileDraft; set: Setter<P
         <label htmlFor="last-name" className="label">Last name</label>
         <input id="last-name" className="field" value={d.lastName} onChange={(e) => set("lastName", e.target.value)} maxLength={40} autoComplete="family-name" />
       </div>
+      {nameDiscouraged(`${d.firstName} ${d.lastName}`) && <p className="text-xs text-white/55 sm:col-span-2">Letters, numbers, and symbols are allowed. A name with no letters is discouraged on the leaderboard.</p>}
       <div>
         <label htmlFor="age" className="label">Age</label>
         <input id="age" type="number" inputMode="numeric" className="field" value={d.age} onChange={(e) => set("age", e.target.value)} min={13} max={100} />

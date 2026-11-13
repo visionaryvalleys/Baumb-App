@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Trophy } from "lucide-react";
-import { BOARD_VISIBLE_DAYS, type BoardSnapshot, loadBoard, publishBoard } from "@/lib/board-client";
+import { nameDiscouraged } from "@/lib/board-name";
+import { BOARD_VISIBLE_DAYS, type BoardSnapshot, loadBoard, publishBoard, reportBoardName } from "@/lib/board-client";
 import { startOfWeek } from "@/lib/date";
 import { G_PER_WORKOUT, REWARDS, gBalance, isBoardEligible, workoutDayCount } from "@/lib/g-system";
 import { useToday } from "@/lib/hooks";
@@ -16,6 +17,10 @@ export function SessionBoard() {
   const [board, setBoard] = useState<BoardSnapshot | null>(null);
   const [ready, setReady] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [reporting, setReporting] = useState<string | null>(null);
 
   useEffect(() => {
     let cancel = false;
@@ -50,10 +55,28 @@ export function SessionBoard() {
 
   const rows = (board?.standings ?? [])
     .map((row) => ({ ...row, shown: row.weekStart === week ? row.weekCount : 0 }))
-    .filter((row) => row.shown >= BOARD_VISIBLE_DAYS)
+    .filter((row) => row.shown >= BOARD_VISIBLE_DAYS && !row.hidden && !row.removed)
     .sort((a, b) => b.shown - a.shown || a.name.localeCompare(b.name))
     .slice(0, 10);
   const visible = showAll ? rows : rows.slice(0, 5);
+  const ownName = rows.find((row) => row.you)?.name ?? "";
+
+  async function report(userId: string) {
+    const text = reason.trim();
+    if (!text || reporting) return;
+    setReporting(userId);
+    setNotice(null);
+    const problem = await reportBoardName(userId, text);
+    setReporting(null);
+    if (problem) {
+      setNotice(problem);
+      return;
+    }
+    setDraftId(null);
+    setReason("");
+    const next = await loadBoard();
+    if (next) setBoard(next);
+  }
 
   return (
     <Card>
@@ -62,15 +85,38 @@ export function SessionBoard() {
         <>
           <ol className="mt-4 grid gap-2">
             {visible.map((row, index) => (
-              <li key={`${row.name}-${index}`} className="flex items-center justify-between gap-3 rounded-[14px] bg-white/[0.04] px-4 py-3">
-                <p className="min-w-0 truncate text-[16px] font-medium text-white">
-                  <span className="mr-2 tabular-nums text-brand">{index + 1}</span>
-                  {row.name}
-                </p>
-                <p className="shrink-0 text-right text-[15px] font-semibold tabular-nums text-white">
-                  {row.shown}
-                  <span className="ml-1 text-[11px] font-medium uppercase tracking-[0.12em] text-white/45">{row.shown === 1 ? "day" : "days"}</span>
-                </p>
+              <li key={row.id} className="min-w-0 rounded-[14px] bg-white/[0.04] px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <p className="min-w-0 flex-1 truncate text-[16px] font-medium text-white">
+                    <span className="mr-2 tabular-nums text-brand">{index + 1}</span>
+                    {row.name}
+                  </p>
+                  {!row.you && (
+                    <button
+                      type="button"
+                      className="shrink-0 text-[12px] font-medium text-white/55"
+                      onClick={() => {
+                        setDraftId(row.id);
+                        setReason("");
+                        setNotice(null);
+                      }}
+                    >
+                      Report
+                    </button>
+                  )}
+                  <p className="shrink-0 text-right text-[15px] font-semibold tabular-nums text-white">
+                    {row.shown}
+                    <span className="ml-1 text-[11px] font-medium uppercase tracking-[0.12em] text-white/45">{row.shown === 1 ? "day" : "days"}</span>
+                  </p>
+                </div>
+                {draftId === row.id && (
+                  <div className="mt-3 flex min-w-0 gap-2">
+                    <input className="field min-w-0 flex-1" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Reason" aria-label="Reason for the report" />
+                    <button type="button" className="btn-ghost h-11 shrink-0 px-3 text-sm" disabled={!reason.trim() || reporting === row.id} onClick={() => void report(row.id)}>
+                      Send
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ol>
@@ -79,6 +125,8 @@ export function SessionBoard() {
               {showAll ? "Show top 5" : "Show all"}
             </button>
           )}
+          {nameDiscouraged(ownName) && <p className="mt-3 text-xs text-white/55">Letters, numbers, and symbols are allowed. A name with no letters is discouraged.</p>}
+          {notice && <p className="mt-3 text-xs text-white/70" role="status">{notice}</p>}
         </>
       ) : (
         <p className="mt-4 text-sm text-white/55">Finish day 1 and day 2. Your name appears once both days&apos; exercises are done.</p>

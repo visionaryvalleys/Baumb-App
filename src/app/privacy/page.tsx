@@ -5,15 +5,15 @@ export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc title="Privacy" updated="19 October 2026">
+    <LegalDoc title="Privacy" updated="13 November 2026">
       <p>Ostin is a training and food journal operated from India. This notice explains what the account stores and what is sent to the AI provider. It is written for the Digital Personal Data Protection Act, 2023.</p>
       <h2 className="text-lg text-white">What you give us</h2>
-      <p>Your name, email, and a password if you set one. The password is stored as a one-way scrypt hash. We cannot read it. You can instead sign in with Google. Google receives that sign-in and returns your name and the verified email. Ostin does not receive your Google password. You also give body details, a goal, meals, workouts, weight, injuries and conditions. Those records are health-related. They are used to run your journal and are not sold.</p>
+      <p>Your name, email, and a password. The password is stored as a one-way scrypt hash. We cannot read it. You also give body details, a goal, meals, workouts, weight, injuries and conditions. Those records are health-related. They are used to run your journal and are not sold.</p>
       <h2 className="text-lg text-white">AI features</h2>
       <p>AI features run only after you allow them. Ostin records when you did. They use the model provider configured for this deployment: Google Gemini, OpenAI, or Anthropic.</p>
       <p>Meal estimates: the sentence you typed, and a photo if you added one, is sent to the provider. The photo is not saved on Ostin. The numbers are saved only after you tap Add.</p>
       <p>Ostin Trainer: your question and the earlier turns of the conversation are sent with a summary of your journal: first name, age, sex, height, activity level, equipment, recent weight, goal, plan targets, strength test results, today&apos;s food, the last week&apos;s food, steps, sleep and workouts, and any current break. The conversation is kept only in this browser tab.</p>
-      <p>Food lookup: a food name you type that Ostin doesn&apos;t know yet is sent without anything about you, and the answer may be added to the shared food list.</p>
+      <p>Food lookup: a food name you type that Ostin doesn&apos;t know yet is sent without anything about you. The estimate is saved only on your account until you confirm it.</p>
       <p>For each AI request Ostin keeps the feature used, the provider and model, the amount of text processed, the time taken and whether it worked. It does not keep the question, the photo or the answer. These records are deleted after 90 days. If no model key is configured, the request is refused and nothing is sent.</p>
       <p>Progress photos you choose to keep are a separate store. They stay in private object storage until you delete them or you delete the account.</p>
       <h2 className="text-lg text-white">Account and security</h2>

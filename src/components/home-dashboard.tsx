@@ -12,6 +12,7 @@ import { openAppMenu } from "@/lib/menu-bus";
 import { currentStreak } from "@/lib/stats";
 import { useAppState } from "@/lib/store";
 import { BaumbLogo } from "./brand";
+import { HomeActivity } from "./home-activity";
 import { NotificationBell } from "./notifications";
 import { cn } from "./ui";
 
@@ -275,6 +276,8 @@ export function HomeDashboard() {
           </Link>
           <p className="mt-2 text-center text-[10px] leading-snug text-white/40">Track your meals and get better results.</p>
         </article>
+
+        <HomeActivity />
 
         <div>
           <p className="text-[15px] font-semibold">Quick Actions</p>
