@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`foods:${user.id}`, 60, 60_000, "You're checking foods very quickly. Wait a minute and try again.");
+    await limitPerUser(`foods:${user.id}`, 60, 60_000, "You're checking foods very quickly. Wait a minute and try again.");
 
     const body = await readJson<{ names?: unknown }>(req, 4_000);
     const names = Array.isArray(body.names) ? body.names : null;

@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`recipe-calc:${user.id}`, 240, 60_000, "That's a lot of recalculating. Wait a minute and try again.");
+    await limitPerUser(`recipe-calc:${user.id}`, 240, 60_000, "That's a lot of recalculating. Wait a minute and try again.");
     const body = await readJson<unknown>(req, 60_000);
     const { nutrition, ingredients } = await previewRecipe(user.id, body);
     return Response.json({ nutrition, ingredients }, { headers: { "Cache-Control": "no-store" } });

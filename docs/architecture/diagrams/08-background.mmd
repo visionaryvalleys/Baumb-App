@@ -1,0 +1,11 @@
+flowchart TD
+  request[An API request arrives]
+  sweep[usage-store may delete ai_requests older than 90 days]
+  alert[Five unexpected errors can write ops_alerts]
+  mail[Password reset or board review sends email if Resend is configured]
+  none[No cron, queue, or worker process was found]
+
+  request --> sweep
+  request --> alert
+  request --> mail
+  none

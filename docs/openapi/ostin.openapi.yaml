@@ -1,0 +1,371 @@
+openapi: 3.0.3
+info:
+  title: Ostin HTTP API
+  version: "2026-11-16"
+  description: |
+    Maintained contract for the Next.js route handlers under src/app/api.
+    Identity is the httpOnly cookie baumb_session. A user id in a body or query is not an account selector.
+    This file is the Stage 3 source for Schemathesis. The live probe uses ostin-readonly.openapi.yaml
+    so write operations are not fuzzed against production.
+servers:
+  - url: https://baumb-app.vercel.app
+    description: Production. Do not send generated write traffic here.
+  - url: http://localhost:3000
+    description: Local server. Uses the database in the local environment.
+tags:
+  - name: auth
+  - name: journal
+  - name: nutrition
+  - name: ai
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: baumb_session
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+paths:
+  /api/auth/signup:
+    post:
+      tags: [auth]
+      summary: Create an account and a session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, passwordConfirm, ageConfirmed, aiConsent]
+              properties:
+                name: { type: string, maxLength: 100 }
+                email: { type: string, maxLength: 254 }
+                password: { type: string, minLength: 8, maxLength: 128 }
+                passwordConfirm: { type: string }
+                ageConfirmed: { type: string, enum: ["yes"] }
+                aiConsent: { type: string, enum: ["yes"] }
+      responses:
+        "201":
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "400":
+          description: Missing field, weak password, or consent not given.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Email already registered.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Body over 4,000 characters.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415":
+          description: Not JSON.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: Too many attempts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/auth/signin:
+    post:
+      tags: [auth]
+      summary: Sign in with email and password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Session created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "400":
+          description: Missing email or password, or invalid JSON.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Unknown email or wrong password.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Cross-origin mutation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Body over 4,000 characters.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415":
+          description: Not JSON.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/auth/me:
+    get:
+      tags: [auth]
+      summary: Current session, or 401 when the cookie is missing or expired.
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "401":
+          description: No usable session.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { nullable: true }
+  /api/auth/signout:
+    post:
+      tags: [auth]
+      summary: Clear the session cookie.
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Signed out.
+  /api/data:
+    get:
+      tags: [journal]
+      summary: The signed-in user's journal. Workouts and meals are inside this document.
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Journal or an empty account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state: { nullable: true }
+                  revision: { type: integer }
+        "401":
+          description: Sign in required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [journal]
+      summary: Replace the signed-in user's journal. A user id in the body is ignored as an owner key.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                baseRevision: { type: integer }
+                state:
+                  type: object
+                  description: schemaVersion 2 with profile, workouts and weights, or an encrypted journal envelope.
+      responses:
+        "200":
+          description: Saved.
+        "400":
+          description: Not a journal.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Sign in required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Revision conflict or encrypted journal.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/foods/nutrients:
+    get:
+      tags: [nutrition]
+      summary: Public nutrient dictionary. No session and no database.
+      responses:
+        "200":
+          description: Nutrient codes and food states.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nutrients, states]
+                properties:
+                  nutrients:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, name, unit]
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        unit: { type: string }
+                  states:
+                    type: array
+                    items: { type: string }
+  /api/v1/foods/search:
+    get:
+      tags: [nutrition]
+      summary: Search foods visible to the signed-in user.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 160 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 25 }
+      responses:
+        "200":
+          description: Matching foods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, foods]
+                properties:
+                  key: { type: string }
+                  foods: { type: array }
+        "401":
+          description: Sign in required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/nutrition/estimate:
+    post:
+      tags: [ai]
+      summary: Estimate a meal. Requires a session and a description or a photo.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text: { type: string }
+                image: { type: string, nullable: true }
+      responses:
+        "200":
+          description: Estimate.
+        "400":
+          description: Nothing to estimate.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Sign in required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/ai/chat:
+    get:
+      tags: [ai]
+      summary: Whether a model provider is configured. Does not call a model.
+      responses:
+        "200":
+          description: Availability.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: { type: boolean }
+    post:
+      tags: [ai]
+      summary: Stream a trainer reply. The system prompt is not taken from the request.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role: { type: string, enum: [user, assistant] }
+                      content: { type: string, maxLength: 2000 }
+                context: { type: string, maxLength: 8000 }
+      responses:
+        "200":
+          description: Text stream.
+        "400":
+          description: Empty thread, a system role, or a thread that does not end with the user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Sign in required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: A user message over 2,000 characters.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/recipes/calculate:
+    post:
+      tags: [nutrition]
+      summary: Preview a recipe. Nothing is saved.
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Calculated nutrition.
+        "401":
+          description: Sign in required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }

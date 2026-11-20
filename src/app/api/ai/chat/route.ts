@@ -51,8 +51,8 @@ export async function POST(req: NextRequest) {
       console.error("[ai] Ostin Trainer is off: set GEMINI_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY in .env.local and restart.");
       throw new HttpError(503, "Ostin Trainer isn't available right now. Please try again later.");
     }
-    limitPerUser(`chat:${user.id}`, 12, 60_000, "You're asking very quickly. Wait a minute and try again.");
-    limitPerUser(`chat-day:${user.id}`, 200, 86_400_000, "You've reached today's question limit. It resets tomorrow.");
+    await limitPerUser(`chat:${user.id}`, 12, 60_000, "You're asking very quickly. Wait a minute and try again.");
+    await limitPerUser(`chat-day:${user.id}`, 200, 86_400_000, "You've reached today's question limit. It resets tomorrow.");
 
     const body = await readJson<{ messages?: unknown; context?: unknown }>(req, 80_000);
     const messages = readMessages(body.messages);

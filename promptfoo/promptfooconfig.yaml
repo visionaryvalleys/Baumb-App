@@ -1,0 +1,48 @@
+description: Ostin Stage 3 evaluation. Calculations come from the engines, not from a model.
+providers:
+  - file://provider.mjs
+prompts:
+  - "{{case}}"
+tests:
+  - description: Workout Intelligence — experience, sets and reps
+    vars:
+      case: "workout: a reported beginner"
+    assert:
+      - type: equals
+        value: passed
+  - description: Workout Intelligence — classification consistency
+    vars:
+      case: "workout: classification follows"
+    assert:
+      - type: equals
+        value: passed
+  - description: Workout Intelligence — recovery
+    vars:
+      case: "short sleep lowers readiness"
+    assert:
+      - type: equals
+        value: passed
+  - description: Nutrition Intelligence — calories, macros and meal count
+    vars:
+      case: "nutrition: chicken"
+    assert:
+      - type: equals
+        value: passed
+  - description: Recipe Engine — quantities and energy
+    vars:
+      case: "481.8 kcal"
+    assert:
+      - type: equals
+        value: passed
+  - description: Food Database — citation and a catalogue row
+    vars:
+      case: "catalogue row cites"
+    assert:
+      - type: equals
+        value: passed
+  - description: User Classification — models do not own the calculation
+    vars:
+      case: "models are not allowed"
+    assert:
+      - type: equals
+        value: passed

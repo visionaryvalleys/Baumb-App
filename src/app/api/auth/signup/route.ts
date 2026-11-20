@@ -7,7 +7,7 @@ import { HttpError, assertSameOrigin, clientKey, errorResponse, rateLimit, readJ
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    rateLimit(`signup:${clientKey(req)}`, 10, 60 * 60_000);
+    await rateLimit(`signup:${clientKey(req)}`, 10, 60 * 60_000);
     const body = await readJson<{ name?: string; email?: string; password?: string; passwordConfirm?: string; ageConfirmed?: string; aiConsent?: string }>(req, 4_000);
     const name = String(body.name ?? "").trim();
     const email = normalizeEmail(String(body.email ?? ""));

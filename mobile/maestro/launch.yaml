@@ -1,0 +1,8 @@
+appId: app.ostin.mobile
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 20000
+- assertVisible: "Email"
+- assertVisible: "Password"

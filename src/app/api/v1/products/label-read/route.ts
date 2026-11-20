@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`label-read:${user.id}`, 20, 3_600_000, "That's a lot of label photos. Wait a while, or type the numbers.");
+    await limitPerUser(`label-read:${user.id}`, 20, 3_600_000, "That's a lot of label photos. Wait a while, or type the numbers.");
     const body = await readJson<{ image?: string }>(req, 2_000_000);
     const proposal = await readLabel(readLabelImage(body?.image), { aiConsent: user.aiConsent });
     return Response.json({ proposal }, { headers: { "Cache-Control": "no-store" } });

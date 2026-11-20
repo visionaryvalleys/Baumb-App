@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: Ostin read-only probe
+  version: "2026-11-16"
+  description: |
+    Subset of docs/openapi/ostin.openapi.yaml. Schemathesis may call these against production
+    because none of them insert, update, or delete. Write routes stay in the full spec and are
+    exercised in src/server/stage3-adversarial.test.ts with a mocked database.
+servers:
+  - url: https://baumb-app.vercel.app
+paths:
+  /api/v1/foods/nutrients:
+    get:
+      responses:
+        "200":
+          description: Public nutrient dictionary.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nutrients, states]
+                properties:
+                  nutrients:
+                    type: array
+                    minItems: 1
+                  states:
+                    type: array
+                    minItems: 1
+  /api/auth/me:
+    get:
+      responses:
+        "401":
+          description: No cookie, so no session.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    nullable: true
+  /api/ai/chat:
+    get:
+      responses:
+        "200":
+          description: Provider availability. Does not call a model.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled:
+                    type: boolean
+  /api/v1/foods/search:
+    get:
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+        - in: query
+          name: userId
+          schema:
+            type: string
+      responses:
+        "401":
+          description: A query user id does not grant access.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string

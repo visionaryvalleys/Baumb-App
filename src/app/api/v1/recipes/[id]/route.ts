@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`recipe-write:${user.id}`, 60, 60_000, "You're editing recipes very quickly. Wait a minute and try again.");
+    await limitPerUser(`recipe-write:${user.id}`, 60, 60_000, "You're editing recipes very quickly. Wait a minute and try again.");
     const { id } = await params;
     const body = await readJson<unknown>(req, 60_000);
     const recipe = await updateRecipe(user.id, id, body);

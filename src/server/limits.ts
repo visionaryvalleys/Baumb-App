@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpError } from "./http";
+import { consume } from "./rate-window";
 
 /** Least-recently-used cache with expiry. A Map keeps insertion order, so get/set/evict are O(1). */
 export class LruCache<K, V> {
@@ -63,21 +64,8 @@ export class Semaphore {
   }
 }
 
-const windows = new Map<string, { count: number; resetAt: number }>();
-let lastSweep = 0;
-
-/** Fixed-window limit per key (per server process). Old windows are swept so memory stays bounded. */
-export function limitPerUser(key: string, max: number, windowMs: number, message: string) {
-  const now = Date.now();
-  if (now - lastSweep > 60_000) {
-    lastSweep = now;
-    for (const [k, w] of windows) if (w.resetAt < now) windows.delete(k);
-  }
-  const w = windows.get(key);
-  if (!w || w.resetAt < now) {
-    windows.set(key, { count: 1, resetAt: now + windowMs });
-    return;
-  }
-  w.count += 1;
-  if (w.count > max) throw new HttpError(429, message);
+/** Fixed-window limit per key. Running servers share the window through Postgres. */
+export async function limitPerUser(key: string, max: number, windowMs: number, message: string) {
+  const hit = await consume(key, windowMs);
+  if (hit.count > max) throw new HttpError(429, message);
 }

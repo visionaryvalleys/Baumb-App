@@ -14,8 +14,8 @@ export async function POST(req: NextRequest) {
     const email = normalizeEmail(String(body.email ?? ""));
     const problem = validateEmail(email);
     if (problem) throw new HttpError(400, problem);
-    rateLimit(`recover:${clientKey(req)}`, 8, 60 * 60_000);
-    rateLimit(`recover-email:${email}`, 4, 60 * 60_000);
+    await rateLimit(`recover:${clientKey(req)}`, 8, 60 * 60_000);
+    await rateLimit(`recover-email:${email}`, 4, 60 * 60_000);
     await requestRecovery(email, publicOrigin(req));
     return Response.json({ sent: true });
   } catch (err) {

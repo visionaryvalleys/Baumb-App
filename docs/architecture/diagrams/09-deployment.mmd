@@ -1,0 +1,13 @@
+flowchart LR
+  dev[Developer machine]
+  git[Git repository]
+  vercel[Vercel build: next build --webpack]
+  site[https://baumb-app.vercel.app]
+  neon[Neon Postgres via DATABASE_URL]
+  apk[Capacitor Android shell loads the site URL]
+
+  dev --> git
+  git --> vercel
+  vercel --> site
+  site --> neon
+  apk --> site

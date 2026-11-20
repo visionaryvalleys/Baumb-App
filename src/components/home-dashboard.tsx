@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BarChart3, ChevronRight, Clock, Dumbbell, Flame, Menu, Plus, UserRound, Utensils } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, Dumbbell, Flame, Menu, Plus, UserRound, Utensils } from "lucide-react";
 import { programmeDay, splitLabel, splitsForWeek } from "@/calculations/day-split";
 import { groupLoggedMeals } from "@/calculations/meal-text";
 import { calculateDailyNutrition } from "@/calculations/nutrition";
@@ -17,7 +17,6 @@ import { NotificationBell } from "./notifications";
 import { cn } from "./ui";
 
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"] as const;
-const RED = "#D41514";
 const SILVER = "#CDCBCA";
 const GRAPHITE = "#8E8C8B";
 
@@ -65,7 +64,7 @@ function Ring({ pct, color, value, detail }: { pct: number; color: string; value
       </svg>
       <div className="relative text-center leading-none">
         <p className="text-[13px] font-semibold tabular-nums">{value}</p>
-        <p className="mt-1 max-w-full px-0.5 text-[8px] leading-tight tabular-nums text-white/50">{detail}</p>
+        <p className="mt-1 max-w-full break-words px-0.5 text-[8px] leading-tight tabular-nums text-white/50">{detail}</p>
       </div>
     </div>
   );
@@ -87,8 +86,9 @@ export function HomeDashboard() {
   const eaten = calculateDailyNutrition(meals, today).totals;
   const weekStart = startOfWeek(today);
   const trained = new Set(workouts.map((workout) => workout.date));
-  const doneThisWeek = new Set(workouts.filter((workout) => workout.date >= weekStart && workout.date <= today).map((workout) => workout.date)).size;
   const streak = currentStreak(workouts);
+  const week = goal == null ? 1 : Math.max(1, Math.floor(daysBetween(startOfWeek(localDateKey(goal.createdAt, profile.timezone)), weekStart) / 7) + 1);
+  const focus = goal ? goalConfig(goal.type).label : null;
   const name = profile.firstName || "there";
   const minutes = goal?.sessionMinutes ?? plan?.goal.sessionMinutes ?? 45;
   const savedDay = goal?.dayRoutines?.[day - 1];
@@ -107,19 +107,12 @@ export function HomeDashboard() {
             recovery,
             today,
           });
-  const week =
-    goal == null ? 1 : Math.max(1, Math.floor(daysBetween(startOfWeek(localDateKey(goal.createdAt, profile.timezone)), weekStart) / 7) + 1);
-  const focus = goal ? goalConfig(goal.type).label : "Finish your plan";
-
   const calorieValue = eaten?.calories ?? 0;
   const proteinValue = eaten?.proteinG ?? 0;
   const fiberValue = eaten?.fiberG ?? 0;
-  const calorieTarget = nutrition?.calories ?? 0;
   const proteinTarget = nutrition?.proteinG ?? 0;
   const fiberTarget = nutrition?.fiberG ?? 0;
   const mealCount = groupLoggedMeals(meals.filter((item) => item.date === today)).length;
-  const weekPct = days > 0 ? Math.max(0, Math.min(1, doneThisWeek / days)) : 0;
-  const tags = [goal ? `#${focus.replace(/\s+/g, "")}` : null, `#Week${week}`, `#${days}DaysAWeek`].filter((tag): tag is string => tag != null);
 
   return (
     <div className="relative min-h-dvh bg-[#080808] text-[#F8F9FA]">
@@ -146,44 +139,25 @@ export function HomeDashboard() {
               <span className="text-[14px] font-semibold text-[#CDCBCA]">Dream it</span>, <span className="text-[14px] font-semibold text-[#D41514]">Earn it</span>,{" "}
               <span className="text-[14px] font-semibold text-[#D1706F]">Embrace it</span>.
             </p>
-            <div className="mt-3 flex min-w-0 flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <span key={tag} className="chip max-w-full truncate">{tag}</span>
-              ))}
+            <div className="mt-3 flex min-w-0 flex-wrap items-center gap-1.5">
+              {focus && (
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-[#D41514]/40 bg-[#D41514]/12 py-1 pl-2 pr-2.5 text-[11px] font-semibold leading-none text-[#F8F9FA] shadow-[0_0_12px_rgba(212,21,20,0.28)]">
+                  <span className="text-[#D41514]" aria-hidden>#</span>
+                  <span className="min-w-0 truncate">{focus}</span>
+                </span>
+              )}
+              <span className="inline-flex shrink-0 items-center rounded-full border border-[#CDCBCA]/25 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-[#CDCBCA]">
+                Week {week}
+              </span>
+              <span className="inline-flex shrink-0 items-center rounded-full border border-[#D1706F]/40 bg-[#D1706F]/12 px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-[#D1706F]">
+                {days} days a week
+              </span>
             </div>
           </div>
         </section>
 
-        <Link href="/progress" className="glass relative block min-w-0 max-w-full overflow-hidden px-4 pb-4 pt-3">
-          <span aria-hidden className="pointer-events-none absolute -top-24 left-1/2 size-60 -translate-x-1/2 rounded-full bg-[#D41514]/25 blur-3xl" />
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="chip">
-              <Flame className="size-3 text-[#D41514]" aria-hidden /> Day streak
-            </span>
-            <span className="grid size-8 place-items-center rounded-full border border-[#CDCBCA]/20 bg-white/[0.06]">
-              <ChevronRight className="size-4 text-white/70" aria-hidden />
-            </span>
-          </div>
-          <p className="stat-num relative mt-1 text-center text-[88px] leading-none drop-shadow-[0_0_18px_rgba(212,21,20,0.35)]">{streak}</p>
-          <p className="relative mt-1 text-center text-[11px] text-white/55">
-            {dayName(today, "month")} · {streak > 0 ? "Keep it going!" : "Log a session to start."}
-          </p>
-          <div className="relative mt-3 flex justify-between px-1" aria-label="This week">
-            {WEEK.map((letter, index) => {
-              const key = addDays(weekStart, index);
-              const done = trained.has(key);
-              return (
-                <span key={key} className="grid justify-items-center gap-1">
-                  <span className="text-[9px] font-semibold text-white/40">{letter}</span>
-                  <span className={cn("size-2.5 rounded-full", done ? "bg-[#D41514] shadow-[0_0_8px_rgba(212,21,20,0.8)]" : "border border-[#CDCBCA]/30")} />
-                </span>
-              );
-            })}
-          </div>
-        </Link>
-
         <div className="grid min-w-0 grid-cols-2 gap-3">
-          <article className="glass relative flex min-h-[208px] min-w-0 max-w-full flex-col overflow-hidden p-2.5">
+          <Link href="/workouts" className="glass relative flex min-h-[208px] min-w-0 max-w-full flex-col overflow-hidden p-2.5">
             <img
               src="/motion/anatomy.jpg"
               alt=""
@@ -202,33 +176,35 @@ export function HomeDashboard() {
                 </span>
               </p>
             </div>
-          </article>
+          </Link>
 
-          <article className="glass flex min-w-0 max-w-full flex-col p-3">
-            <div className="flex items-center justify-between gap-1">
-              <p className="truncate text-[12px] font-semibold">Your Plan</p>
-              <span className="chip">{doneThisWeek > 0 ? "On track" : "Ready"}</span>
-            </div>
-            <p className="stat-num mt-3 text-[46px] leading-none">
-              {doneThisWeek}
-              <span className="ml-0.5 font-sans text-[16px] font-semibold text-white/55">/{days}</span>
-            </p>
-            <p className="mt-1 text-[10px] text-white/55">completed this week</p>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-[#D41514] shadow-[0_0_8px_rgba(212,21,20,0.8)]" style={{ width: `${weekPct * 100}%` }} />
-            </div>
-            <Link href="/workouts" className="mt-auto flex min-w-0 items-center gap-2 pt-3">
+          <Link href="/progress" className="glass relative flex min-h-[208px] min-w-0 max-w-full flex-col overflow-hidden px-3 pb-3 pt-2.5">
+            <span aria-hidden className="pointer-events-none absolute -top-24 left-1/2 size-60 -translate-x-1/2 rounded-full bg-[#D41514]/25 blur-3xl" />
+            <div className="relative flex items-center justify-between gap-2">
+              <span className="chip">
+                <Flame className="size-3 text-[#D41514]" aria-hidden /> Day streak
+              </span>
               <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#CDCBCA]/20 bg-white/[0.06]">
-                <Dumbbell className="size-3.5 text-[#CDCBCA]" aria-hidden />
+                <ChevronRight className="size-4 text-white/70" aria-hidden />
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-[11px] font-semibold">Week {week} · Day {day}</span>
-                <span className="flex items-center text-[9px] text-white/45">
-                  View Details <ChevronRight className="size-3" aria-hidden />
-                </span>
-              </span>
-            </Link>
-          </article>
+            </div>
+            <p className="stat-num relative mt-1 text-center text-[88px] leading-none drop-shadow-[0_0_18px_rgba(212,21,20,0.35)]">{streak}</p>
+            <p className="relative mt-1 text-center text-[11px] text-white/55">
+              {dayName(today, "month")} · {streak > 0 ? "Keep it going!" : "Log a session to start."}
+            </p>
+            <div className="relative mt-auto flex justify-between px-1 pt-3" aria-label="This week">
+              {WEEK.map((letter, index) => {
+                const key = addDays(weekStart, index);
+                const done = trained.has(key);
+                return (
+                  <span key={key} className="grid justify-items-center gap-1">
+                    <span className="text-[9px] font-semibold text-white/40">{letter}</span>
+                    <span className={cn("size-2.5 rounded-full", done ? "bg-[#D41514] shadow-[0_0_8px_rgba(212,21,20,0.8)]" : "border border-[#CDCBCA]/30")} />
+                  </span>
+                );
+              })}
+            </div>
+          </Link>
         </div>
 
         <Link
@@ -246,21 +222,24 @@ export function HomeDashboard() {
           </span>
         </Link>
 
+        <div className="grid min-w-0 max-w-full grid-cols-2 items-stretch gap-3">
         <article className="glass min-w-0 max-w-full px-3.5 py-4">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/80">
                 <Utensils className="size-3.5 text-[#D41514]" aria-hidden /> Nutrition
               </p>
               <p className="mt-0.5 text-[12px] text-white/45">Today's intake</p>
             </div>
-            <span className="chip">
-              {mealCount} {mealCount === 1 ? "meal" : "meals"} logged
-            </span>
+            <div className="flex w-full min-w-0 items-center justify-between gap-2">
+              <span className="chip">
+                {mealCount} {mealCount === 1 ? "meal" : "meals"} logged
+              </span>
+              <p className="shrink-0 text-right text-[12px] font-semibold tabular-nums">{count(calorieValue)} /kcal</p>
+            </div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-1">
+          <div className="mt-3 grid grid-cols-2 gap-1">
             {[
-              { label: "Calories", color: RED, value: calorieValue, target: calorieTarget, detail: ` / ${count(calorieTarget)} kcal` },
               { label: "Protein", color: SILVER, value: proteinValue, target: proteinTarget, detail: ` / ${count(proteinTarget)} g` },
               { label: "Fiber", color: GRAPHITE, value: fiberValue, target: fiberTarget, detail: ` / ${count(fiberTarget)} g` },
             ].map((item) => (
@@ -278,28 +257,6 @@ export function HomeDashboard() {
         </article>
 
         <HomeActivity />
-
-        <div>
-          <p className="text-[15px] font-semibold">Quick Actions</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {[
-              { href: "/workouts", icon: Dumbbell, title: "Workouts", note: "View all sessions", bar: "bg-[#D41514] shadow-[0_0_6px_rgba(212,21,20,0.8)]", iconClass: "text-[#D41514]" },
-              { href: "/nutrition", icon: Utensils, title: "Meals", note: "Track your meals", bar: "bg-[#CDCBCA]", iconClass: "text-[#CDCBCA]" },
-              { href: "/progress", icon: BarChart3, title: "Progress", note: "See your journey", bar: "bg-[#8E8C8B]", iconClass: "text-[#F8F9FA]" },
-            ].map((tile) => (
-              <Link key={tile.href} href={tile.href} className="glass min-w-0 max-w-full rounded-card px-3 py-3">
-                <span className="flex items-center justify-between">
-                  <span className="grid size-8 place-items-center rounded-full border border-[#CDCBCA]/20 bg-white/[0.06]">
-                    <tile.icon className={cn("size-4", tile.iconClass)} aria-hidden />
-                  </span>
-                  <ChevronRight className="size-3.5 text-white/35" aria-hidden />
-                </span>
-                <p className="mt-3 truncate text-[13px] font-semibold">{tile.title}</p>
-                <p className="text-[10px] leading-snug text-white/45">{tile.note}</p>
-                <span className={cn("mt-3 block h-0.5 w-7 rounded-full", tile.bar)} />
-              </Link>
-            ))}
-          </div>
         </div>
       </div>
     </div>

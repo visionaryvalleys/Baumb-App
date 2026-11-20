@@ -266,6 +266,9 @@ export function RecipeBuilder({ recipe, onSaved, onCancel }: { recipe: RecipeRec
         if (next.length < recipe.ingredients.length) setError("Some ingredients are no longer available and were left out. Add a replacement before saving.");
         setLines(next);
       })
+      .catch(() => {
+        if (alive) setError("Those ingredients could not be loaded.");
+      })
       .finally(() => alive && setLoadingLines(false));
     return () => {
       alive = false;

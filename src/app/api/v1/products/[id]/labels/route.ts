@@ -12,7 +12,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`product-write:${user.id}`, 60, 60_000, "You're saving labels very quickly. Wait a minute and try again.");
+    await limitPerUser(`product-write:${user.id}`, 60, 60_000, "You're saving labels very quickly. Wait a minute and try again.");
     const { id } = await params;
     const body = await readJson<unknown>(req, 40_000);
     const product = await addLabelVersion(user.id, id, body);

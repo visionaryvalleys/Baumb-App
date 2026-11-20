@@ -7,7 +7,7 @@ import { markArrived } from "@/server/password-reset";
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    rateLimit(`recover-arrive:${clientKey(req)}`, 30, 15 * 60_000);
+    await rateLimit(`recover-arrive:${clientKey(req)}`, 30, 15 * 60_000);
     const body = await readJson<{ ticket?: string }>(req, 2_000);
     const arrived = await markArrived(String(body.ticket ?? ""));
     return Response.json({ arrived: true, emailHint: maskEmail(arrived.email) });

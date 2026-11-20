@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`food-search:${user.id}`, 120, 60_000, "You're searching very quickly. Wait a minute and try again.");
+    await limitPerUser(`food-search:${user.id}`, 120, 60_000, "You're searching very quickly. Wait a minute and try again.");
     const q = req.nextUrl.searchParams.get("q") ?? "";
     const limit = Number(req.nextUrl.searchParams.get("limit")) || SEARCH_LIMIT;
     const result = await searchFoods(user.id, q.slice(0, 160), limit);

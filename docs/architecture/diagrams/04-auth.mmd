@@ -1,0 +1,17 @@
+flowchart TD
+  start[Open a page under the app]
+  proxy{Cookie baumb_session present?}
+  signin[Redirect to /signin]
+  page[Show the page]
+  api[API call]
+  lookup{SHA-256 of cookie matches sessions and is unexpired?}
+  work[Run the route with that user id]
+  deny[401 Please sign in]
+
+  start --> proxy
+  proxy -->|no| signin
+  proxy -->|yes, optimistic| page
+  page --> api
+  api --> lookup
+  lookup -->|yes| work
+  lookup -->|no| deny

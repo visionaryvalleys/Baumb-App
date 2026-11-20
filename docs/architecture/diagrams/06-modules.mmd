@@ -1,0 +1,22 @@
+flowchart TB
+  shell[App shell and pages]
+  session[Browser session and journal sync]
+  calc[src/calculations]
+  engine[src/engine]
+  api[src/app/api]
+  authmod[src/server/auth.ts]
+  nutrition[src/server/nutrition]
+  aimod[src/server/ai-models]
+  db[src/server/db.ts]
+
+  shell --> session
+  shell --> calc
+  session --> api
+  api --> authmod
+  api --> nutrition
+  api --> aimod
+  api --> engine
+  nutrition --> calc
+  aimod --> db
+  nutrition --> db
+  authmod --> db

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    limitPerUser(`product-write:${user.id}`, 60, 60_000, "You're saving products very quickly. Wait a minute and try again.");
+    await limitPerUser(`product-write:${user.id}`, 60, 60_000, "You're saving products very quickly. Wait a minute and try again.");
     const body = await readJson<unknown>(req, 40_000);
     const product = await createProduct(user.id, body);
     return Response.json({ product }, { status: 201, headers: { "Cache-Control": "no-store" } });

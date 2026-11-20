@@ -39,8 +39,8 @@ function deps(): OrchestratorDeps {
 export async function handleGatewayRequest(user: { id: string }, raw: unknown): Promise<GatewayResponse> {
   const parsed = validateGatewayRequest(raw);
   if (!parsed.ok) throw new HttpError(400, parsed.issues[0]?.message ?? "Invalid request.");
-  limitPerUser(`ai-gw:${user.id}`, 20, 60_000, "You're asking very quickly. Wait a minute and try again.");
-  limitPerUser(`ai-gw-day:${user.id}`, 300, 86_400_000, "You've reached today's limit. It resets tomorrow.");
+  await limitPerUser(`ai-gw:${user.id}`, 20, 60_000, "You're asking very quickly. Wait a minute and try again.");
+  await limitPerUser(`ai-gw-day:${user.id}`, 300, 86_400_000, "You've reached today's limit. It resets tomorrow.");
   try {
     return await orchestrate(user, parsed.value, deps());
   } catch (err) {

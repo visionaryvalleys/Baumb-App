@@ -12,7 +12,8 @@ import { formatDistance } from "@/lib/units";
 import { BarChart } from "./charts";
 import { DateNav } from "./date-nav";
 import { EnergyBreakdown } from "./energy-breakdown";
-import { Segmented } from "./ui";
+import { Segmented, cn } from "./ui";
+import { ProgressView, type ProgressSection } from "./progress-view";
 
 const SOURCES: { value: DataSource; label: string }[] = [
   { value: "manual", label: "Manual" },
@@ -198,7 +199,7 @@ function HomeRing({ pct, color, value, detail }: { pct: number; color: string; v
       </svg>
       <div className="relative text-center leading-none">
         <p className="text-[13px] font-semibold tabular-nums">{value}</p>
-        <p className="mt-1 max-w-full px-0.5 text-[8px] leading-tight tabular-nums text-white/50">{detail}</p>
+        <p className="mt-1 max-w-full break-words px-0.5 text-[8px] leading-tight tabular-nums text-white/50">{detail}</p>
       </div>
     </div>
   );
@@ -206,7 +207,7 @@ function HomeRing({ pct, color, value, detail }: { pct: number; color: string; v
 
 /** Home summary. The log, the report, and the chart open on the activity page. */
 export function HomeActivity() {
-  const { profile, recovery } = useAppState();
+  const { recovery } = useAppState();
   const today = useToday();
   const summary = useDaySummary(today);
   const act = summary.activity;
@@ -214,14 +215,10 @@ export function HomeActivity() {
   const stepTarget = summary.info.plan?.targets.steps ?? 0;
   const sleep = recovery.find((row) => row.date === today)?.sleepHours ?? null;
   const sleepTarget = summary.info.plan?.targets.sleepHours?.[1] ?? 0;
-  const est =
-    steps != null && summary.weight.value != null && profile.heightCm != null
-      ? calculateStepExpenditure({ steps, weightKg: summary.weight.value, heightCm: profile.heightCm, sex: profile.sex, distanceKm: act?.distanceKm, durationMin: act?.activeMinutes })
-      : null;
 
   return (
     <article id="activity" className="glass min-w-0 max-w-full px-3.5 py-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/80">
             <Footprints className="size-3.5 text-[#D41514]" aria-hidden /> Activity
@@ -230,11 +227,10 @@ export function HomeActivity() {
         </div>
         <span className="chip">{steps != null ? "Logged" : "Not logged"}</span>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-1">
+      <div className="mt-3 grid grid-cols-2 gap-1">
         {[
           { label: "Steps", color: RED, value: steps != null ? count(steps) : "—", target: stepTarget, detail: stepTarget > 0 ? ` / ${count(stepTarget)}` : " steps", pct: stepTarget > 0 && steps != null ? steps / stepTarget : 0 },
           { label: "Sleep", color: SILVER, value: sleep != null ? hours(sleep) : "—", target: sleepTarget, detail: sleepTarget > 0 ? ` / ${hours(sleepTarget)} h` : " h", pct: sleepTarget > 0 && sleep != null ? sleep / sleepTarget : 0 },
-          { label: "Moving", color: GRAPHITE, value: est != null ? count(est.kcal) : "—", target: 0, detail: " kcal", pct: 0 },
         ].map((item) => (
           <div key={item.label} className="min-w-0 text-center">
             <HomeRing pct={item.pct} color={item.color} value={item.value} detail={item.detail} />
@@ -256,6 +252,8 @@ export function ActivityView() {
   const { activity, profile, recovery } = useAppState();
   const today = useToday();
   const [date, setDate] = useState(today);
+  const [tab, setTab] = useState<"log" | "recovery" | "progress">("log");
+  const [progressSection, setProgressSection] = useState<ProgressSection>("report");
   const summary = useDaySummary(date);
   const target = summary.info.plan?.targets.steps ?? 0;
   const sleepBand = summary.info.plan?.targets.sleepHours;
@@ -310,54 +308,126 @@ export function ActivityView() {
         </p>
       )}
 
-      <section className="glass min-w-0 max-w-full p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold">Log activity</h2>
-          <DateNav date={date} today={today} onChange={setDate} />
-        </div>
-        <ActivityForm key={date} date={date} />
-      </section>
-
-      <section className="glass min-w-0 max-w-full p-4">
-        <h2 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
-          <HeartPulse className="size-4 text-white/50" aria-hidden /> Recovery
-        </h2>
-        <RecoveryForm key={`recovery-${date}`} date={date} />
-      </section>
-
-      <section className="glass min-w-0 max-w-full p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-[15px] font-semibold">{date === today ? "Today" : "This day"}</h2>
-          <p className="text-[12px] text-white/55">{act?.steps != null ? `${count(act.steps)} steps` : "Not logged"}</p>
-        </div>
-        <EnergyBreakdown summary={summary} />
-        <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[13px] font-semibold">14-day progress</p>
-            <span className="text-[10px] text-white/50">{avg != null ? `Avg ${avg.toLocaleString()} on ${recorded.length} recorded days` : "No step data yet"}</span>
+      <div className="border-t border-white/20 pt-1" role="tablist">
+        <div className="flex min-w-0 items-stretch">
+        {(
+          [
+            { id: "log", label: "Log Activity" },
+            { id: "recovery", label: "Recovery" },
+            { id: "progress", label: "Progress" },
+          ] as const
+        ).map((item, index) => (
+          <div key={item.id} className="flex min-w-0 flex-1 items-stretch">
+            {index > 0 && <span className="w-px shrink-0 self-stretch bg-white/20" aria-hidden />}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "min-w-0 flex-1 px-1 py-1 text-center font-tab text-sm font-medium leading-tight",
+                tab === item.id ? "text-[#F8F9FA] [text-shadow:0_0_8px_rgba(212,21,20,0.95)]" : "text-white/45",
+              )}
+            >
+              {item.label}
+            </button>
           </div>
-          <BarChart data={stepSeries} />
-          <p className="mt-2 text-xs text-white/40">Days without data show as empty bars and are excluded from the average.</p>
+        ))}
         </div>
-      </section>
+      </div>
 
-      <section>
-        <h2 className="mb-2 text-[13px] font-semibold text-white/80">Recent recovery</h2>
-        {recent.length === 0 ? (
-          <p className="text-sm text-white/50">Earlier recovery shows up here after you log it.</p>
-        ) : (
-          <ul className="divide-y divide-white/10 text-sm">
-            {recent.map((r) => (
-              <li key={r.id} className="flex min-w-0 justify-between gap-3 py-2.5">
-                <span className="text-white/60">{weekdayShort(r.date)}</span>
-                <span className="min-w-0 truncate tabular-nums text-white">
-                  {r.sleepHours != null ? `${r.sleepHours} h` : "—"} · {r.restingHr != null ? `${r.restingHr} bpm` : "—"} · stress {r.stress ?? "—"}
-                </span>
-              </li>
+      {tab === "log" && (
+        <>
+          <section className="glass min-w-0 max-w-full p-4 ![background:linear-gradient(160deg,rgb(205_203_202/0.06),rgb(205_203_202/0.015)_55%),rgb(16_16_16/0.62)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold">Log activity</h2>
+              <DateNav date={date} today={today} onChange={setDate} />
+            </div>
+            <ActivityForm key={date} date={date} />
+          </section>
+
+          <section className="glass min-w-0 max-w-full p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold">{date === today ? "Today" : "This day"}</h2>
+              <p className="text-[12px] text-white/55">{act?.steps != null ? `${count(act.steps)} steps` : "Not logged"}</p>
+            </div>
+            <EnergyBreakdown summary={summary} />
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-[13px] font-semibold">14-day progress</p>
+                <span className="text-[10px] text-white/50">{avg != null ? `Avg ${avg.toLocaleString()} on ${recorded.length} recorded days` : "No step data yet"}</span>
+              </div>
+              <BarChart data={stepSeries} />
+              <p className="mt-2 text-xs text-white/40">Days without data show as empty bars and are excluded from the average.</p>
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === "recovery" && (
+        <>
+          <section className="glass min-w-0 max-w-full p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold">
+                <HeartPulse className="size-4 shrink-0 text-white/50" aria-hidden /> Recovery
+              </h2>
+              <DateNav date={date} today={today} onChange={setDate} />
+            </div>
+            <RecoveryForm key={`recovery-${date}`} date={date} />
+          </section>
+
+          <section>
+            <h2 className="mb-2 text-[13px] font-semibold text-white/80">Recent recovery</h2>
+            {recent.length === 0 ? (
+              <p className="text-sm text-white/50">Earlier recovery shows up here after you log it.</p>
+            ) : (
+              <ul className="divide-y divide-white/10 text-sm">
+                {recent.map((r) => (
+                  <li key={r.id} className="flex min-w-0 justify-between gap-3 py-2.5">
+                    <span className="text-white/60">{weekdayShort(r.date)}</span>
+                    <span className="min-w-0 truncate tabular-nums text-white">
+                      {r.sleepHours != null ? `${r.sleepHours} h` : "—"} · {r.restingHr != null ? `${r.restingHr} bpm` : "—"} · stress {r.stress ?? "—"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      {tab === "progress" && (
+        <div className="min-w-0 max-w-full space-y-4">
+          <div className="border-t border-white/20 pt-3" role="tablist" aria-label="Progress sections">
+            <div className="flex min-w-0 items-stretch">
+            {(
+              [
+                ["report", "Monthly report"],
+                ["weight", "Body weight"],
+                ["consistency", "Consistency"],
+              ] as const
+            ).map(([id, label], index) => (
+              <div key={id} className="flex min-w-0 flex-1 items-stretch">
+                {index > 0 && <span className="w-px shrink-0 self-stretch bg-white/20" aria-hidden />}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={progressSection === id}
+                  onClick={() => setProgressSection(id)}
+                  className={cn(
+                    "min-w-0 flex-1 whitespace-nowrap px-1 py-2 text-center text-[12px] font-semibold leading-tight",
+                    progressSection === id ? "text-[#F8F9FA] [text-shadow:0_0_8px_rgba(248,249,250,0.95)]" : "text-white/45",
+                  )}
+                >
+                  {label}
+                </button>
+              </div>
             ))}
-          </ul>
-        )}
-      </section>
+            </div>
+          </div>
+          <ProgressView section={progressSection} />
+        </div>
+      )}
     </div>
   );
 }

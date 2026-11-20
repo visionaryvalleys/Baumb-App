@@ -241,6 +241,18 @@ type Setter<T> = <K extends keyof T>(key: K, value: T[K]) => void;
 export function AboutFields({ d, set, errors }: { d: ProfileDraft; set: Setter<ProfileDraft>; errors: Errors }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <span className="label">Sex (for the BMR equation)</span>
+        <Segmented
+          value={d.sex}
+          onChange={(v) => set("sex", v)}
+          options={[
+            { value: "male", label: "Male" },
+            { value: "female", label: "Female" },
+          ]}
+        />
+        <FieldError msg={errors.sex} />
+      </div>
       <div>
         <label htmlFor="first-name" className="label">First name</label>
         <input id="first-name" className="field" value={d.firstName} onChange={(e) => set("firstName", e.target.value)} maxLength={40} autoComplete="given-name" />
@@ -255,18 +267,6 @@ export function AboutFields({ d, set, errors }: { d: ProfileDraft; set: Setter<P
         <label htmlFor="age" className="label">Age</label>
         <input id="age" type="number" inputMode="numeric" className="field" value={d.age} onChange={(e) => set("age", e.target.value)} min={13} max={100} />
         <FieldError msg={errors.age} />
-      </div>
-      <div>
-        <span className="label">Sex (for the BMR equation)</span>
-        <Segmented
-          value={d.sex}
-          onChange={(v) => set("sex", v)}
-          options={[
-            { value: "male", label: "Male" },
-            { value: "female", label: "Female" },
-          ]}
-        />
-        <FieldError msg={errors.sex} />
       </div>
     </div>
   );

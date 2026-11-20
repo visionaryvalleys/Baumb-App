@@ -1,15 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { BarChart3, Trash2, Utensils } from "lucide-react";
-import { groupLoggedMeals } from "@/calculations/meal-text";
+import { Trash2, Utensils } from "lucide-react";
 import { calculateDailyNutrition, sumNutrition } from "@/calculations/nutrition";
 import { formatDate } from "@/lib/date";
 import { useDaySummary, useToday } from "@/lib/hooks";
 import { actions, useAppState } from "@/lib/store";
 import type { MealItem, NutritionProfile } from "@/lib/types";
 import { DateNav } from "../date-nav";
+import { ProgressView } from "../progress-view";
 import { cn } from "../ui";
 import { FoodSearch } from "./food-search";
 import { MealEstimate } from "./meal-estimate";
@@ -106,15 +105,13 @@ export function NutritionView() {
   const { meals, profile } = useAppState();
   const today = useToday();
   const [date, setDate] = useState(today);
+  const [tab, setTab] = useState<"food" | "recipes" | "log" | "progress">("food");
   const summary = useDaySummary(date);
   const day = useMemo(() => calculateDailyNutrition(meals, date), [meals, date]);
   const target = summary.info.plan?.targets.nutrition ?? null;
   const eaten: NutritionProfile | null = day.totals;
-  const groups = useMemo(() => groupLoggedMeals(day.items).reverse(), [day.items]);
-  const recent = useMemo(() => {
-    const earlier = meals.filter((meal) => meal.date < date);
-    return groupLoggedMeals(earlier).reverse().slice(0, 6);
-  }, [date, meals]);
+  const logged = useMemo(() => [...day.items].reverse(), [day.items]);
+  const recent = useMemo(() => meals.filter((meal) => meal.date < date).sort((a, b) => b.timestamp - a.timestamp || b.id.localeCompare(a.id)).slice(0, 6), [date, meals]);
 
   const calories = eaten?.calories ?? 0;
   const calorieTarget = target?.calories ?? 0;
@@ -129,7 +126,7 @@ export function NutritionView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-[11rem] flex-1">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#CDCBCA]">
-            <Utensils className="size-3.5" aria-hidden /> Meals · Macros · Energy balance
+            <Utensils className="size-3.5" aria-hidden /> Meals · Macros
           </p>
           <h1 className="mt-2 text-[34px] font-semibold leading-[1.02] tracking-[-0.03em]">
             Fuel Your
@@ -148,51 +145,72 @@ export function NutritionView() {
         </div>
       </div>
       <p className="text-[13px] font-semibold text-[#CDCBCA]">{balance}</p>
+      <div className="border-t border-white/20 pt-1" role="tablist">
+          <div className="flex min-w-0 items-stretch">
+          {(
+            [
+              { id: "food", label: "Find a Food" },
+              { id: "recipes", label: "Your Recipes" },
+              { id: "log", label: "Log a Meal" },
+              { id: "progress", label: "Progress" },
+            ] as const
+          ).map((item, index) => (
+            <div key={item.id} className="flex min-w-0 flex-1 items-stretch">
+              {index > 0 && <span className="w-px shrink-0 self-stretch bg-white/20" aria-hidden />}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  "min-w-0 flex-1 px-1 py-1 text-center font-tab text-sm font-medium leading-tight",
+                  tab === item.id ? "text-[#F8F9FA] [text-shadow:0_0_8px_rgba(212,21,20,0.95)]" : "text-white/45",
+                )}
+              >
+                {item.label}
+              </button>
+            </div>
+          ))}
+          </div>
+      </div>
 
-      <section className="glass min-w-0 max-w-full p-4">
+      <section className="glass min-w-0 max-w-full p-4 ![background:linear-gradient(160deg,rgb(205_203_202/0.06),rgb(205_203_202/0.015)_55%),rgb(16_16_16/0.62)]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold">Log a meal</h2>
+          <h2 className="text-[15px] font-semibold">{date === today ? "Today's meals" : "Meals"}</h2>
           <DateNav date={date} today={today} onChange={setDate} />
         </div>
-        <MealEstimate date={date} />
-      </section>
-
-      <section className="glass min-w-0 max-w-full p-4">
-        <FoodSearch date={date} />
-      </section>
-
-      <section className="glass min-w-0 max-w-full p-4">
-        <MyRecipes date={date} />
-      </section>
-
-      <section className="glass min-w-0 max-w-full p-4">
-        <MyProducts date={date} />
-      </section>
-
-      <section className="glass min-w-0 max-w-full p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-[15px] font-semibold">{date === today ? "Today's meals" : "Meals"}</h2>
-          <p className="text-[12px] text-white/55">{groups.length} {groups.length === 1 ? "meal" : "meals"} · {count(calories)} kcal</p>
-        </div>
-        {groups.length === 0 ? (
-          <p className="text-sm text-white/55">Nothing is logged for this day. Type the meal, or the macros if you already know them.</p>
+        <p className="mt-3 text-[12px] text-white/55">{logged.length} {logged.length === 1 ? "meal" : "meals"} · {count(calories)} kcal</p>
+        {logged.length === 0 ? (
+          <p className="mt-2 text-sm text-white/55">Nothing is logged for this day. Type the meal, or the macros if you already know them.</p>
         ) : (
-          <div className="grid min-w-0 gap-2">
-            {groups.map((items) => <MealRow key={items[0].id} items={items} timeZone={profile.timezone} />)}
+          <div className="mt-2 grid min-w-0 gap-2">
+            {logged.map((item) => <MealRow key={item.id} items={[item]} timeZone={profile.timezone} />)}
           </div>
         )}
         <div className="mt-4">
           <MacroBar label="Fiber" value={eaten?.fiberG ?? 0} max={target?.fiberG ?? 0} color={GRAPHITE} />
         </div>
-      </section>
 
-      <Link href="/progress" className="glass flex min-w-0 max-w-full items-center gap-3 px-4 py-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#CDCBCA]/20 bg-white/[0.06] text-[#D41514]"><BarChart3 className="size-4" aria-hidden /></span>
-        <span>
-          <span className="block text-[14px] font-semibold">Your nutrition progress</span>
-          <span className="block text-[12px] text-white/55">Weight, measurements, and the monthly report</span>
-        </span>
-      </Link>
+        <div className={cn("mt-4", tab !== "food" && "hidden")}>
+          <FoodSearch date={date} />
+          <div className="mt-4 border-t border-[#CDCBCA]/15 pt-4">
+            <MyProducts date={date} />
+          </div>
+        </div>
+        <div className={cn("mt-4", tab !== "recipes" && "hidden")}>
+          <MyRecipes date={date} />
+        </div>
+        <div className={cn("mt-4", tab !== "log" && "hidden")}>
+          <h2 className="mb-3 text-[15px] font-semibold">Log a meal</h2>
+          <MealEstimate date={date} />
+        </div>
+        <div className={cn("mt-4 min-w-0 max-w-full", tab !== "progress" && "hidden")}>
+          <ProgressView />
+        </div>
+        <div className="mt-4">
+          <VacationCard today={today} />
+        </div>
+      </section>
 
       <section>
         <h2 className="mb-2 text-[13px] font-semibold text-white/80">Recent meals</h2>
@@ -200,12 +218,10 @@ export function NutritionView() {
           <p className="text-sm text-white/50">Earlier meals show up here after you log them.</p>
         ) : (
           <div className="grid min-w-0 gap-2">
-            {recent.map((items) => <MealRow key={items[0].id} items={items} timeZone={profile.timezone} recent />)}
+            {recent.map((item) => <MealRow key={item.id} items={[item]} timeZone={profile.timezone} recent />)}
           </div>
         )}
       </section>
-
-      <VacationCard today={today} />
     </div>
   );
 }

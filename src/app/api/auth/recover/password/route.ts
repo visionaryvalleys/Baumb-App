@@ -7,7 +7,7 @@ import { completeReset } from "@/server/password-reset";
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    rateLimit(`recover-password:${clientKey(req)}`, 10, 15 * 60_000);
+    await rateLimit(`recover-password:${clientKey(req)}`, 10, 15 * 60_000);
     const body = await readJson<{ ticket?: string; code?: string; password?: string; confirm?: string; page?: string }>(req, 4_000);
     const pageProblem = assertResetPage(body.page);
     if (pageProblem) throw new HttpError(400, pageProblem);

@@ -1,0 +1,21 @@
+flowchart TD
+  req[Browser fetch]
+  origin{Mutation and Origin matches Host?}
+  limit[Shared or in-test rate window]
+  session[getSessionUser]
+  rules[Route validation]
+  sql[query in src/server/db.ts]
+  schema[ensureSchema runs db/schema.sql once per process]
+  json[JSON response]
+  err[errorResponse maps HttpError or 500]
+
+  req --> origin
+  origin -->|rejected| err
+  origin --> limit
+  limit -->|over limit| err
+  limit --> session
+  session -->|missing on a private route| err
+  session --> rules
+  rules --> sql
+  sql --> schema
+  schema --> json

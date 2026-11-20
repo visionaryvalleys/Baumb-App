@@ -380,3 +380,19 @@ CREATE TABLE IF NOT EXISTS nutrition.product_nutrient_facts (
   verified         BOOLEAN NOT NULL DEFAULT FALSE,
   UNIQUE (label_version_id, nutrient_code)
 );
+
+-- Shared request windows. The bucket is a hash of the limit key, so emails and session ids are not stored.
+CREATE TABLE IF NOT EXISTS rate_windows (
+  bucket    TEXT PRIMARY KEY,
+  count     INT NOT NULL,
+  reset_at  TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rate_windows_reset_at ON rate_windows (reset_at);
+
+-- Operational alerts. The detail is a fixed sentence written by the app, never a request or a meal.
+CREATE TABLE IF NOT EXISTS ops_alerts (
+  id          BIGSERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  detail      TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

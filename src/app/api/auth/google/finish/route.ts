@@ -9,7 +9,7 @@ import { HttpError, assertSameOrigin, errorResponse, rateLimit, readJson, client
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    rateLimit(`google-finish:${clientKey(req)}`, 10, 60 * 60_000);
+    await rateLimit(`google-finish:${clientKey(req)}`, 10, 60 * 60_000);
     const pending = openPending(req.cookies.get(pendingCookie)?.value);
     if (!pending) throw new HttpError(401, "That Google sign-in expired. Please try again.");
     const body = await readJson<{ name?: string; ageConfirmed?: string; aiConsent?: string }>(req, 2_000);

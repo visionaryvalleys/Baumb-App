@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant Person
+  participant SignIn as /signin
+  participant API as POST /api/auth/signin
+  participant DB as users and sessions
+  participant Home as App shell
+  participant Journal as PUT /api/data
+
+  Person->>SignIn: email and password
+  SignIn->>API: JSON, same origin
+  API->>DB: find user, check scrypt hash
+  API->>DB: store SHA-256 of a new session token
+  API-->>SignIn: Set-Cookie baumb_session
+  SignIn->>Home: signed in
+  Home->>Journal: encrypted journal after edits
+  Journal->>DB: user_data for that user id only

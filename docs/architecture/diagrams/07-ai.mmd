@@ -1,0 +1,17 @@
+flowchart LR
+  person[Signed-in person with AI consent]
+  route[Chat, meal estimate, food resolve, or gateway]
+  policy[Task policy in tasks.ts]
+  router[model-router.ts]
+  provider[Gemini then OpenAI then Anthropic]
+  check[JSON schema or stream]
+  numbers[Deterministic calculator checks numbers]
+  log[ai_requests metadata only]
+
+  person --> route
+  route --> policy
+  policy --> router
+  router --> provider
+  provider --> check
+  check --> numbers
+  route --> log

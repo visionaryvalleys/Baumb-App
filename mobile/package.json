@@ -1,0 +1,18 @@
+{
+  "name": "ostin-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Installable Ostin shell. The screens and APIs stay on the website.",
+  "scripts": {
+    "sync": "cap sync",
+    "apk": "cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/ios": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

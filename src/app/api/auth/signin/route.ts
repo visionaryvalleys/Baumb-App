@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const email = normalizeEmail(String(body.email ?? ""));
     const password = String(body.password ?? "");
     if (!email || !password) throw new HttpError(400, "Enter your email and password.");
-    rateLimit(`signin:${clientKey(req)}:${email}`, 8, 15 * 60_000);
+    await rateLimit(`signin:${clientKey(req)}:${email}`, 8, 15 * 60_000);
 
     const rows = await query<{ id: string; name: string; password_hash: string | null }>("SELECT id, name, password_hash FROM users WHERE email = $1", [email]);
     const row = rows[0];

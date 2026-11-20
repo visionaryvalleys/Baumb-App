@@ -1,0 +1,23 @@
+erDiagram
+  users ||--o{ sessions : has
+  users ||--o| user_data : journal
+  users ||--o{ password_resets : resets
+  users ||--o| board_scores : score
+  users ||--o{ board_reports : reports
+  users ||--o{ ai_requests : usage
+  users ||--o{ nutrition_foods : owns
+  users ||--o{ nutrition_recipes : owns
+  users ||--o{ nutrition_brands : owns
+  nutrition_food_sources ||--o{ nutrition_foods : cites
+  nutrition_foods ||--o{ nutrition_food_aliases : named
+  nutrition_foods ||--o{ nutrition_food_nutrient_facts : facts
+  nutrition_nutrients ||--o{ nutrition_food_nutrient_facts : measured
+  nutrition_foods ||--o{ nutrition_food_portions : portions
+  nutrition_recipes ||--o{ nutrition_recipe_ingredients : contains
+  nutrition_foods ||--o{ nutrition_recipe_ingredients : used
+  nutrition_recipes ||--o| nutrition_recipe_yields : yield
+  nutrition_recipes ||--o{ nutrition_recipe_nutrition_snapshots : snapshots
+  nutrition_brands ||--o{ nutrition_products : brand
+  nutrition_products ||--o{ nutrition_product_barcodes : barcodes
+  nutrition_products ||--o{ nutrition_product_label_versions : labels
+  nutrition_product_label_versions ||--o{ nutrition_product_nutrient_facts : printed

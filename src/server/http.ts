@@ -1,5 +1,7 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { reportUnhandled } from "@/server/monitor";
+import { consume } from "@/server/rate-window";
 
 export class HttpError extends Error {
   constructor(
@@ -42,22 +44,15 @@ export async function readJson<T>(req: NextRequest, maxBytes: number): Promise<T
 export function errorResponse(err: unknown) {
   if (err instanceof HttpError) return Response.json(err.code ? { error: err.message, code: err.code } : { error: err.message }, { status: err.status });
   console.error(err);
+  void reportUnhandled(err);
   const dbDown = err instanceof Error && /ConnectionError|ESOCKET|ETIMEOUT|ELOGIN|ECONNREFUSED|ENOTFOUND|ECONNRESET|EAI_AGAIN|ETIMEDOUT|Connection terminated|DATABASE_URL/i.test(`${err.name} ${(err as { code?: string }).code ?? ""} ${err.message}`);
   return Response.json({ error: dbDown ? "Ostin is temporarily unavailable. Please try again in a moment." : "Something went wrong." }, { status: dbDown ? 503 : 500 });
 }
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
-/** Simple fixed-window limiter for sign-in/sign-up attempts (per server process). */
-export function rateLimit(key: string, max: number, windowMs: number) {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + windowMs });
-    return;
-  }
-  entry.count += 1;
-  if (entry.count > max) throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((entry.resetAt - now) / 60_000)} min.`);
+/** Fixed-window limiter for sign-in and sign-up. Running servers share the window through Postgres. */
+export async function rateLimit(key: string, max: number, windowMs: number) {
+  const hit = await consume(key, windowMs);
+  if (hit.count > max) throw new HttpError(429, `Too many attempts. Try again in ${Math.max(1, Math.ceil((hit.resetAt - Date.now()) / 60_000))} min.`);
 }
 
 export function clientKey(req: NextRequest) {

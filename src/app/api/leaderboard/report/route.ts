@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
     if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, "That name isn't on the board.");
     if (!reason) throw new HttpError(400, "Add a reason.");
-    rateLimit(`board-report:${user.id}`, 10, 60 * 60_000);
+    await rateLimit(`board-report:${user.id}`, 10, 60 * 60_000);
     await reportBoardName(user.id, userId, reason, publicOrigin(req));
     return Response.json({ sent: true });
   } catch (err) {

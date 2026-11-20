@@ -1,0 +1,21 @@
+{
+  "appId": "app.ostin.mobile",
+  "appName": "Ostin",
+  "webDir": "www",
+  "backgroundColor": "#0e0e0e",
+  "server": {
+    "url": "https://baumb-app.vercel.app",
+    "androidScheme": "https",
+    "errorPath": "index.html",
+    "allowNavigation": ["baumb-app.vercel.app"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#0e0e0e"
+  }
+}

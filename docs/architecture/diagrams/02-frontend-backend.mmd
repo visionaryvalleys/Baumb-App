@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant Browser
+  participant Page as React page
+  participant Session as src/lib/session.ts
+  participant API as Next.js route
+  participant DB as Postgres
+
+  Browser->>Page: tap or type
+  Page->>Session: read or change local state
+  Session->>API: fetch /api/... with cookie
+  API->>API: same-origin check and rate limit
+  API->>DB: SQL with the session user id
+  DB-->>API: rows
+  API-->>Session: JSON
+  Session-->>Page: update the screen

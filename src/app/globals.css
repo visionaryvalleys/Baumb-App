@@ -5,6 +5,7 @@
   --font-mono: var(--font-inter), "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter), "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-wordmark: var(--font-ostin), "Segoe UI", sans-serif;
+  --font-tab: var(--font-outfit), "Segoe UI", ui-sans-serif, sans-serif;
 }
 
 @theme {

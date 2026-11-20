@@ -1,0 +1,28 @@
+flowchart LR
+  user[Person]
+  phone[Phone browser or Android WebView]
+  vercel[Vercel runs the Next.js app]
+  pages[Pages in src/app]
+  api[API routes in src/app/api]
+  auth[Session check in src/server/auth.ts]
+  logic[Calculations and engines]
+  db[(Neon Postgres)]
+  r2[Cloudflare R2 photos]
+  ai[Gemini OpenAI or Anthropic]
+  mail[Resend email]
+  sentry[Sentry when a DSN is set]
+
+  user --> phone
+  phone -->|HTTPS same origin cookie| vercel
+  vercel --> pages
+  vercel --> api
+  pages -->|fetch /api| api
+  api --> auth
+  auth -->|SQL token hash| db
+  api --> logic
+  logic --> db
+  api -->|journal and foods| db
+  api -->|progress photos| r2
+  api -->|model calls| ai
+  api -->|password reset and board review| mail
+  api -->|unexpected errors| sentry

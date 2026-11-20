@@ -726,7 +726,7 @@ export function SplitWorkout({
                           unit,
                         })}
                   </p>
-                  {!step.warmup && (advice.weight || advice.reps) && (
+                  {!step.warmup && Boolean(advice.weight || advice.reps) && (
                     <p className="text-xs font-semibold tabular-nums text-[#F8F9FA]">
                       {advice.weight ? `${advice.weight} ${unit}` : "Bodyweight"} · {advice.reps} reps
                     </p>

@@ -10,8 +10,8 @@ export async function POST(req: NextRequest) {
     assertSameOrigin(req);
     const user = await getSessionUser();
     if (!user) throw new HttpError(401, "Please sign in.");
-    rateLimit(`password:${user.id}`, 8, 15 * 60_000);
-    rateLimit(`password-ip:${clientKey(req)}`, 20, 15 * 60_000);
+    await rateLimit(`password:${user.id}`, 8, 15 * 60_000);
+    await rateLimit(`password-ip:${clientKey(req)}`, 20, 15 * 60_000);
     const body = await readJson<{ currentPassword?: string; password?: string; confirm?: string }>(req, 4_000);
     const password = String(body.password ?? "");
     const confirm = String(body.confirm ?? "");
