@@ -51,8 +51,10 @@ export interface Profile {
   mealsPerDay: number | null;
   injuries: InjuryArea[];
   conditions: HealthCondition[];
-  /** Square JPEG chosen as the profile picture. Absent until one is uploaded. */
+  /** Cropped JPEG shown on the home screen. Absent until one is saved. */
   avatar?: string | null;
+  /** The uploaded photo at its real shape, so the crop can be adjusted again. */
+  avatarOriginal?: string | null;
 }
 
 /* ───────────── Module 02 — Goal ───────────── */

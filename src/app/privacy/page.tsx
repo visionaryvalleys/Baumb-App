@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       <h2 className="text-lg text-white">How long, and how to erase it</h2>
       <p>The journal stays while the account is open. In Settings you can delete the account. That removes the user, the session, the journal and stored progress photos. A board score tied to the account goes with it. Payment records are not kept, because Ostin does not take card payments.</p>
       <h2 className="text-lg text-white">Your rights</h2>
-      <p>You can see and correct most of the journal yourself. You can delete the account. You can withdraw consent to AI features by writing to the address in the app settings, or by deleting the account. To ask for a copy or to raise a complaint, write to the address in the app settings. We aim to answer within 30 days. These terms are governed by the laws of India.</p>
+      <p>You can see and correct most of the journal yourself. You can delete the account. You can withdraw consent to AI features by writing to <a href="mailto:ostintech@gmail.com" className="text-brand">ostintech@gmail.com</a>, or by deleting the account. To ask for a copy or to raise a complaint, write to the same address. We aim to answer within 30 days. These terms are governed by the laws of India.</p>
     </LegalDoc>
   );
 }

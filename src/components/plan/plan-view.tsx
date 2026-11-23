@@ -10,6 +10,7 @@ import { WEEKDAY_SHORT, formatDate } from "@/lib/date";
 import { useActivePlan, useToday } from "@/lib/hooks";
 import { actions, newId, useAppState } from "@/lib/store";
 import type { LocalDate, PlanVersion, Profile } from "@/lib/types";
+import { ProgrammeReview } from "@/components/plan/programme-review";
 import { applyAdaptiveSuggestion } from "@/services/plan";
 import { BigNumber, Card, CardTitle, EmptyState, FlagList, KindTag, SectionLabel, cn } from "../ui";
 
@@ -160,6 +161,8 @@ export function PlanView() {
           ))}
         </div>
       </Card>
+
+      <ProgrammeReview />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

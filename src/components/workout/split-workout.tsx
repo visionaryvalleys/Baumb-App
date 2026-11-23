@@ -9,6 +9,7 @@ import { stageDayAsk } from "./session-close";
 import { firstWarmupKg, warmupFromWorking, warmupSetCount, type WarmupBody } from "@/calculations/warmup";
 import { suggestNextLoad } from "@/calculations/workout";
 import { muscleNames } from "@/lib/anatomy";
+import { ExerciseDemo } from "./exercise-demo";
 import { EXERCISES, MUSCLE_GROUPS, getExercise } from "@/lib/exercises";
 import type { Equipment, ExercisePrescription, Experience, HealthCondition, InjuryArea, MuscleGroup, Sex, Unit, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
 import { fromDisplayWeight, toDisplayWeight } from "@/lib/units";
@@ -848,9 +849,14 @@ export function SplitWorkout({
               </button>
             </div>
             {openCard === index && <>
-            <p className="mt-1 text-sm leading-relaxed text-white/60">{shortCue(info?.cue)}</p>
-            <p className="mt-2 text-xs uppercase tracking-[0.14em] text-white/45">Target muscles</p>
-            <p className="text-sm text-[#F8F9FA]">{muscleNames(item.exerciseId).primary || info?.muscle}</p>
+            <div className="mt-1 flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm leading-relaxed text-white/60">{shortCue(info?.cue)}</p>
+                <p className="mt-2 text-xs uppercase tracking-[0.14em] text-white/45">Target muscles</p>
+                <p className="text-sm text-[#F8F9FA]">{muscleNames(item.exerciseId).primary || info?.muscle}</p>
+              </div>
+              <ExerciseDemo exerciseId={item.exerciseId} />
+            </div>
             {(warmStep || visibleWork.length > 0) && <div className="mt-3 space-y-2">
               {warmStep && !passed && !complete && stage(warmStep, warmIndex, `Warm-up ${warmSteps.filter((step) => step.done).length + 1}/${warmSteps.length}`)}
               {visibleWork.map(({ step, stepIndex }) =>

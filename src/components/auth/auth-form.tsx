@@ -89,6 +89,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   const other = mode === "signin" ? { href: "/signup", label: "Create an account", prompt: "New to Ostin?" } : { href: "/signin", label: "Sign in", prompt: "Already have an account?" };
   const otherHref = params.get("next") ? `${other.href}?next=${encodeURIComponent(params.get("next")!)}` : other.href;
+  const googleSearch = new URLSearchParams();
+  if (mode === "signup") googleSearch.set("from", "signup");
+  const nextParam = params.get("next");
+  if (nextParam) googleSearch.set("next", nextParam);
+  const googleQuery = googleSearch.toString();
+  const googleHref = googleQuery ? `/api/auth/google?${googleQuery}` : "/api/auth/google";
 
   return (
     <div className="text-center animate-fade-slide-up anim-delay-200">
@@ -177,6 +183,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {busy ? (mode === "signin" ? "Signing in…" : "Creating account…") : googlePending ? "Create account" : mode === "signin" ? "Sign in" : "Create account"}
           {!busy && <ArrowRight className="size-4" aria-hidden />}
         </button>
+        {!googlePending && (
+          <a href={googleHref} className="btn-ghost mt-3 h-12 w-full min-w-0">
+            Continue with Google
+          </a>
+        )}
         <p className="flex items-center justify-center gap-1.5 text-[11px] text-white/50">
           <Lock className="size-3" aria-hidden /> Your data is saved privately to your Ostin account.
         </p>

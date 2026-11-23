@@ -7,11 +7,12 @@ import { promisify } from "node:util";
 import { Pool, type QueryResultRow } from "pg";
 
 const schemaSql = readFileSync(join(process.cwd(), "db", "schema.sql"), "utf8");
+const intelligenceSql = readFileSync(join(process.cwd(), "db", "migrations", "20261122_workout_intelligence.sql"), "utf8");
 
 const globalForDb = globalThis as unknown as { baumbPool?: Pool; baumbPoolVersion?: number; baumbSchema?: Promise<void> };
 
 /** Bump when the pool's connection setup changes so a hot reload drops the old pool. */
-const POOL_VERSION = 2;
+const POOL_VERSION = 3;
 
 const systemLookup = promisify(dnsLookup);
 const publicDns = new Resolver();
@@ -95,6 +96,7 @@ function pool(): Pool {
 async function ensureSchema(): Promise<void> {
   globalForDb.baumbSchema ??= pool()
     .query(schemaSql)
+    .then(() => pool().query(intelligenceSql))
     .then(() => undefined)
     .catch((err) => {
       globalForDb.baumbSchema = undefined;
@@ -103,10 +105,29 @@ async function ensureSchema(): Promise<void> {
   return globalForDb.baumbSchema;
 }
 
+export type Sql = <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<T[]>;
+
 export async function query<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []): Promise<T[]> {
   await ensureSchema();
   const result = await pool().query<T>(text, params);
   return result.rows;
+}
+
+export async function withTransaction<T>(fn: (sql: Sql) => Promise<T>): Promise<T> {
+  await ensureSchema();
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const sql: Sql = async (text, params = []) => (await client.query(text, params)).rows;
+    const value = await fn(sql);
+    await client.query("COMMIT");
+    return value;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export function isUniqueViolation(err: unknown): boolean {
