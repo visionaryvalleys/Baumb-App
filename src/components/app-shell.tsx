@@ -88,9 +88,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between px-4">
           <div className="flex min-w-0 items-center">
             {showBack && (
-              <Link href="/dashboard" aria-label="Back to home" className="-ml-1 grid size-10 shrink-0 place-items-center text-white/80">
+              <a
+                href="/dashboard"
+                aria-label="Back"
+                className="-ml-1 grid size-10 shrink-0 place-items-center text-white/80"
+                onClick={(event) => {
+                  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  if (window.history.length > 1) router.back();
+                  else router.push("/dashboard");
+                }}
+              >
                 <ArrowLeft className="size-5" aria-hidden />
-              </Link>
+              </a>
             )}
             <BaumbLogo href="/dashboard" />
           </div>

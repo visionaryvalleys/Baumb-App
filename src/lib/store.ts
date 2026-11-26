@@ -313,6 +313,10 @@ export const actions = {
   setDaySplits(daySplits: string[]) {
     setState((s) => (s.goal ? { ...s, goal: { ...s.goal, daySplits } } : s));
   },
+  setTrainingDays(daysPerWeek: number, daySplits: string[]) {
+    const days = Math.min(6, Math.max(1, Math.round(daysPerWeek) || 1));
+    setState((s) => (s.goal ? { ...s, goal: { ...s.goal, daysPerWeek: days, daySplits: daySplits.slice(0, days) } } : s));
+  },
   setDayRoutine(dayIndex: number, routine: DayRoutine) {
     setState((s) => {
       if (!s.goal || dayIndex < 0) return s;

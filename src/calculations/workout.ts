@@ -1,5 +1,5 @@
 import { goalConfig, type RepScheme } from "@/data/goals";
-import { groupsInSplit } from "@/calculations/day-split";
+import { groupsInSplit, splitLabel } from "@/calculations/day-split";
 import { adjustPattern, healthConstraints } from "@/calculations/health";
 import { addDays, startOfWeek } from "@/lib/date";
 import { getExercise } from "@/lib/exercises";
@@ -9,6 +9,7 @@ import type {
   EquipmentAccess,
   Exercise,
   ExercisePrescription,
+  MuscleGroup,
   Experience,
   Goal,
   HealthCondition,
@@ -213,6 +214,32 @@ const GROUP_SLOTS: Record<string, MovementPattern[]> = {
   legs: ["squat", "hinge"],
   abs: ["core"],
 };
+
+const GROUP_MUSCLE: Record<string, MuscleGroup[]> = {
+  chest: ["chest"],
+  back: ["back"],
+  shoulders: ["shoulders"],
+  biceps: ["arms"],
+  triceps: ["arms"],
+  forearms: ["arms"],
+  legs: ["legs"],
+  abs: ["core"],
+};
+
+/** Whether this exercise's stored movement belongs on the chosen day. */
+export function exerciseDayNote(exercise: Exercise, splitId: string): { fits: boolean; detail: string } {
+  const groups = groupsInSplit(splitId);
+  const patterns = new Set(groups.flatMap((group) => GROUP_SLOTS[group] ?? []));
+  const muscles = new Set(groups.flatMap((group) => GROUP_MUSCLE[group] ?? []));
+  const broad = exercise.muscle === "full body" && muscles.has("chest") && muscles.has("legs");
+  const fits = muscles.has(exercise.muscle) || patterns.has(exercise.pattern) || broad;
+  const movement = exercise.pattern.replace(/_/g, " ");
+  const day = splitLabel(splitId);
+  return {
+    fits,
+    detail: fits ? `${exercise.name} is a ${movement}. It matches ${day}.` : `${exercise.name} is a ${movement}. ${day} does not include that movement.`,
+  };
+}
 
 function workingSets(workout: Workout) {
   return workout.exercises.flatMap((exercise) => exercise.sets.filter((set) => !set.warmup && set.reps > 0));

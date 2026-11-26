@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getExercise } from "@/lib/exercises";
-import { buildSplitSession, setBias } from "./workout";
+import { buildSplitSession, exerciseDayNote, setBias } from "./workout";
 import { groupsInSplit, initialSplits, programmeDay, splitLabel, splitsForWeek } from "./day-split";
 import type { RecoveryEntry, Workout } from "@/lib/types";
 
@@ -53,6 +53,8 @@ describe("programme day", () => {
     expect(ids.some((id) => getExercise(id)?.pattern === "biceps" || id === "hammer-curl")).toBe(true);
     expect(ids.some((id) => ["vertical_pull", "horizontal_pull"].includes(getExercise(id)?.pattern ?? ""))).toBe(true);
     expect(splitLabel("chest+triceps")).toBe("Chest + Triceps");
+    expect(exerciseDayNote(getExercise("lat-pulldown")!, "back+biceps").fits).toBe(true);
+    expect(exerciseDayNote(getExercise("barbell-curl")!, "legs+abs").fits).toBe(false);
     expect(groupsInSplit("legsAbs")).toEqual(["legs", "abs"]);
     expect(initialSplits(4, "gym")[0]).toBe("back+biceps");
     expect(initialSplits(4, "home")[0]).toBe("chest+back+legs+abs");

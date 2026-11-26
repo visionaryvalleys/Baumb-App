@@ -157,7 +157,7 @@ export function HomeDashboard() {
         </section>
 
         <div className="grid min-w-0 grid-cols-2 gap-3">
-          <Link href="/workouts" className="glass relative flex min-h-[208px] min-w-0 max-w-full flex-col overflow-hidden p-2.5">
+          <Link href="/workouts/split" className="glass relative flex min-h-[208px] min-w-0 max-w-full flex-col overflow-hidden p-2.5">
             <img
               src="/motion/anatomy.jpg"
               alt=""
@@ -168,7 +168,8 @@ export function HomeDashboard() {
               <span className="chip bg-[#080808]/60">{dayName(today, "weekday")}</span>
             </div>
             <div className="relative mt-auto min-w-0 rounded-[12px] border border-[#CDCBCA]/20 bg-[#080808]/70 px-2.5 py-2 backdrop-blur-md">
-              <h2 className="truncate text-[13px] font-semibold">{goal ? splitLabel(splitId) : "Set your week"}</h2>
+              <span className="block truncate text-[11px] font-semibold tracking-[0.04em] text-[#F8F9FA]">Set the Split</span>
+              <h2 className="mt-1.5 truncate text-[13px] font-semibold">{goal ? splitLabel(splitId) : "Set your week"}</h2>
               <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[10px] text-white/55">
                 <Clock className="size-3 shrink-0" aria-hidden />
                 <span className="truncate">

@@ -3,12 +3,12 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Dumbbell, Pencil } from "lucide-react";
+import { ChevronRight, Dumbbell } from "lucide-react";
 import { plannedWorkoutOn } from "@/calculations/calendar";
 import { healthConstraints } from "@/calculations/health";
 import { buildSplitSession } from "@/calculations/workout";
 import { currentAge } from "@/calculations/energy";
-import { groupsInSplit, initialSplits, joinGroups, MUSCLE_PICKS, programmeDay, splitLabel, splitsForWeek, type MusclePick } from "@/calculations/day-split";
+import { initialSplits, programmeDay, splitLabel, splitsForWeek } from "@/calculations/day-split";
 import { fromDateKey, startOfWeek, todayKey } from "@/lib/date";
 import type { ExercisePrescription, Workout, WorkoutExercise } from "@/lib/types";
 import { actions, newId, useAppState } from "@/lib/store";
@@ -16,6 +16,7 @@ import { weightUnit } from "@/lib/units";
 import { SessionBoard } from "./board/rewards";
 import { Card, cn } from "./ui";
 import { SplitWorkout, type SessionDose } from "./workout/split-workout";
+import { SplitDays } from "./workout/split-days";
 
 const SESSION_MINUTES = [30, 45, 60, 75, 80, 90] as const;
 
@@ -160,33 +161,20 @@ export function WorkoutForm() {
   const place = goal?.trainingPlace ?? null;
   const latestKg = [...weights].sort((a, b) => b.date.localeCompare(a.date))[0]?.weightKg ?? null;
   const [duration, setDuration] = useState(75);
-  const [editing, setEditing] = useState<number | null>(null);
   const [live, setLive] = useState<ReturnType<typeof buildSplitSession> | null>(null);
   const [dose, setDose] = useState<SessionDose>("regular");
   const [gate, setGate] = useState<{ notes: string[]; away: boolean; feel: "regular" | "sore" } | null>(null);
   const [error, setError] = useState("");
   const [carried, setCarried] = useState<WorkoutExercise[] | null>(null);
   const [hold, setHold] = useState(true);
+  const [paused, setPaused] = useState(false);
   const sessionAt = useRef(Date.now());
   const left = unfinishedToday(workouts, today);
-
-  function choose(index: number, id: string) {
-    const next = splits.slice();
-    next[index] = id;
-    actions.setDaySplits(next);
-  }
 
   function choosePlace(next: "gym" | "home") {
     if (!goal) return;
     if (goal.trainingPlace === next) return;
     actions.setTrainingPlace(next, initialSplits(days, next));
-  }
-
-  function toggleGroup(index: number, group: MusclePick) {
-    const current = groupsInSplit(splits[index]);
-    const next = current.includes(group) ? current.filter((item) => item !== group) : [...current, group];
-    if (next.length === 0) return;
-    choose(index, joinGroups(next));
   }
 
   function record(exercises: WorkoutExercise[], status: "completed" | "partial") {
@@ -234,6 +222,7 @@ export function WorkoutForm() {
     sessionAt.current = left.createdAt;
     setCarried(left.exercises);
     setHold(false);
+    setPaused(false);
     setDose("regular");
     setGate(null);
     setLive(resumePrescriptions(sessionPlan(), left.exercises));
@@ -253,7 +242,13 @@ export function WorkoutForm() {
   function openSheet(next: SessionDose) {
     setDose(next);
     setGate(null);
+    setPaused(false);
     setLive(sessionPlan());
+  }
+
+  function resumeWorkout() {
+    if (!live) return;
+    setPaused(false);
   }
 
   function start() {
@@ -276,9 +271,10 @@ export function WorkoutForm() {
     setGate({ notes, away, feel: "regular" });
   }
 
-  if (live) {
-    return (
-      <div className="space-y-4">
+  return (
+    <>
+    {live && (
+      <div className="space-y-4" hidden={paused}>
         <p className="text-sm text-[#CDCBCA]">Day {day} · {todaySplitLabel} · {duration} minutes</p>
         <SplitWorkout
           prescriptions={live}
@@ -296,6 +292,8 @@ export function WorkoutForm() {
           experience={goal?.experience ?? "beginner"}
           dose={dose}
           resume={carried}
+          active={!paused}
+          onLeave={paused ? undefined : () => setPaused(true)}
           onSet={(exercises, status) => record(exercises, status)}
           onDone={(exercises, status, nextWeek) => {
             record(exercises, status);
@@ -304,10 +302,8 @@ export function WorkoutForm() {
           }}
         />
       </div>
-    );
-  }
-
-  return (
+    )}
+    {(!live || paused) && (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         {(["gym", "home"] as const).map((option) => (
@@ -331,7 +327,7 @@ export function WorkoutForm() {
       </Card>
       <p className="text-sm text-[#CDCBCA]">Let’s start Day {day} – {todaySplitLabel}.</p>
       {error && <p role="alert" className="text-sm text-[#E0B07A]">{error}</p>}
-      {left && hold && createPortal(
+      {left && hold && !(paused && live) && createPortal(
         <div className="fixed inset-0 z-[80] grid place-items-center bg-[#080808]/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="resume-title">
           <div className="glass w-full max-w-[480px] space-y-4 p-5">
             <h2 id="resume-title" className="text-lg font-semibold text-[#F8F9FA]">Resume this session?</h2>
@@ -343,6 +339,23 @@ export function WorkoutForm() {
           </div>
         </div>,
         document.body,
+      )}
+      {paused && live && (
+        <button
+          type="button"
+          className="flex h-[60px] w-full min-w-0 items-center gap-3 rounded-[18px] border border-[#CDCBCA]/20 bg-white/[0.06] p-1.5 pr-5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition active:scale-[0.98]"
+          onClick={resumeWorkout}
+        >
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#D41514] text-white shadow-[0_0_22px_rgba(212,21,20,0.65)]">
+            <Dumbbell className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#F8F9FA]">Resume workout</span>
+          <span className="flex shrink-0" aria-hidden>
+            <ChevronRight className="size-4 text-white/25" />
+            <ChevronRight className="-ml-2 size-4 text-white/55" />
+            <ChevronRight className="-ml-2 size-4 text-white" />
+          </span>
+        </button>
       )}
       <button
         type="button"
@@ -393,52 +406,10 @@ export function WorkoutForm() {
         </div>,
         document.body,
       )}
-      <Card>
-        <h2 className="mb-4 text-[13px] font-medium text-white/70">Split</h2>
-        <ul className="space-y-2">
-          {splits.map((id, index) => {
-            const open = editing === index;
-            const selected = groupsInSplit(id);
-            return (
-              <li key={`${id}-${index}`} className={cn("rounded-card px-3 py-3", index + 1 === day && "bg-white/[0.05]")}>
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs uppercase tracking-[0.14em] text-[#CDCBCA]">Day {index + 1}</div>
-                    <div className="text-sm font-semibold text-[#F8F9FA]">{splitLabel(id)}</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="grid size-9 place-items-center rounded-lg border border-dashed border-white/45 text-[#F8F9FA]"
-                    aria-label={`Edit Day ${index + 1} split`}
-                    onClick={() => setEditing(open ? null : index)}
-                  >
-                    <Pencil className="size-3.5" aria-hidden />
-                  </button>
-                </div>
-                {open && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {MUSCLE_PICKS.map((option) => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={selected.includes(option.id)}
-                        className={cn(
-                          "rounded-full border px-3 py-1.5 text-xs",
-                          selected.includes(option.id) ? "border-brand bg-brand/20 text-[#F8F9FA]" : "border-white/15 text-[#CDCBCA]",
-                        )}
-                        onClick={() => toggleGroup(index, option.id)}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <SplitDays />
     </div>
+    )}
+    </>
   );
 }
 

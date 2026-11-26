@@ -9,7 +9,6 @@ import { stageDayAsk } from "./session-close";
 import { firstWarmupKg, warmupFromWorking, warmupSetCount, type WarmupBody } from "@/calculations/warmup";
 import { suggestNextLoad } from "@/calculations/workout";
 import { muscleNames } from "@/lib/anatomy";
-import { ExerciseDemo } from "./exercise-demo";
 import { EXERCISES, MUSCLE_GROUPS, getExercise } from "@/lib/exercises";
 import type { Equipment, ExercisePrescription, Experience, HealthCondition, InjuryArea, MuscleGroup, Sex, Unit, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
 import { fromDisplayWeight, toDisplayWeight } from "@/lib/units";
@@ -281,6 +280,8 @@ export function SplitWorkout({
   experience,
   dose = "regular",
   resume = null,
+  active = true,
+  onLeave,
   onSet,
   onDone,
 }: {
@@ -300,6 +301,8 @@ export function SplitWorkout({
   dose?: SessionDose;
   /** Sets already saved for this same-day session. Null starts a new sheet. */
   resume?: WorkoutExercise[] | null;
+  active?: boolean;
+  onLeave?: () => void;
   onSet: (exercises: WorkoutExercise[], status: "completed" | "partial") => void;
   onDone: (exercises: WorkoutExercise[], status: "completed" | "partial", nextWeek: ExercisePrescription[] | null) => void;
 }) {
@@ -377,19 +380,23 @@ export function SplitWorkout({
     document.querySelector<HTMLElement>("[data-rest-skip]")?.focus();
   }, [advanceTo]);
   useEffect(() => {
-    if (detailIndex == null && switching == null) return;
-    const link = document.querySelector<HTMLAnchorElement>('a[aria-label="Back to home"]');
+    if (!active || !onLeave) return;
+    const link = document.querySelector<HTMLAnchorElement>('a[aria-label="Back"]');
     if (!link) return;
     const leave = (event: Event) => {
       event.preventDefault();
       event.stopPropagation();
-      setDetailIndex(null);
-      setSwitching(null);
-      setMuscle(null);
+      if (detailIndex != null || switching != null) {
+        setDetailIndex(null);
+        setSwitching(null);
+        setMuscle(null);
+        return;
+      }
+      onLeave();
     };
     link.addEventListener("click", leave);
     return () => link.removeEventListener("click", leave);
-  }, [detailIndex, switching]);
+  }, [active, detailIndex, switching, onLeave]);
 
   function replaceExercise(index: number, exerciseId: string) {
     const current = items[index];
@@ -855,7 +862,6 @@ export function SplitWorkout({
                 <p className="mt-2 text-xs uppercase tracking-[0.14em] text-white/45">Target muscles</p>
                 <p className="text-sm text-[#F8F9FA]">{muscleNames(item.exerciseId).primary || info?.muscle}</p>
               </div>
-              <ExerciseDemo exerciseId={item.exerciseId} />
             </div>
             {(warmStep || visibleWork.length > 0) && <div className="mt-3 space-y-2">
               {warmStep && !passed && !complete && stage(warmStep, warmIndex, `Warm-up ${warmSteps.filter((step) => step.done).length + 1}/${warmSteps.length}`)}
@@ -988,7 +994,7 @@ export function SplitWorkout({
           </div>
         </div>
       )}
-      {restLeft > 0 &&
+      {active && restLeft > 0 &&
         createPortal(
           <div className="fixed inset-0 z-[90] grid place-items-center bg-[#080808]/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Rest">
             <div className="text-center">
