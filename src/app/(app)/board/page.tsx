@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Trophy } from "lucide-react";
+import { Trophy } from "@/components/page-icons";
 import { RewardsBoard } from "@/components/board/rewards";
 import { PageHeader } from "@/components/ui";
 

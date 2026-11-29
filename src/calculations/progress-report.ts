@@ -286,7 +286,6 @@ export function calculateMonthlyProgress(state: AppState, today: LocalDate): Mon
   const strength = compareStrength(state.workouts, monthStart, today);
   const measure = checkMeasurements(state, today);
   const recovery = checkRecovery(state, monthStart, today);
-  const photos = state.photos.filter((p) => p.date >= monthStart && p.date <= today).length;
   const mealDays = new Set(state.meals.filter((m) => m.date >= monthStart && m.date <= today).map((m) => m.date)).size;
   const trainDays = new Set(state.workouts.filter((w) => w.date >= monthStart && w.date <= today).map((w) => w.date)).size;
   const confidence = weekConfidence({
@@ -307,7 +306,6 @@ export function calculateMonthlyProgress(state: AppState, today: LocalDate): Mon
     { metric: "Strength and repetitions", why: "Shows performance adaptation", review: "Every workout; monthly summary", actual: strengthActual(strength) ?? "No comparable sessions", ready: strength.improved + strength.held + strength.declined > 0 },
     { metric: "Workout consistency", why: "Shows whether the plan was followed", review: "Weekly and monthly", actual: `${trainDays} training day${trainDays === 1 ? "" : "s"} in 4 weeks`, ready: trainDays > 0 },
     { metric: "Nutrition adherence", why: "Helps explain progress or lack of progress", review: "Weekly and monthly", actual: mealDays ? `Food logged on ${mealDays} days` : "No meals logged", ready: mealDays >= 8 },
-    { metric: "Progress photographs", why: "Adds visual evidence", review: "Every 4 weeks, same conditions", actual: photos ? `${photos} this month` : "None in the last 4 weeks", ready: photos > 0 },
     { metric: "Body-fat estimate", why: "Adds context, but depends on measurement accuracy", review: "Periodically, using the same method", actual: measure.bodyFatChange != null ? `${measure.bodyFatChange > 0 ? "+" : ""}${measure.bodyFatChange} percentage points` : "Repeat the same method to compare", ready: measure.bodyFatChange != null },
     { metric: "Recovery indicators", why: "Helps identify excessive fatigue or poor recovery", review: "Weekly trends", actual: recovery.detail, ready: recovery.avgSleep != null },
   ];

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Palmtree } from "lucide-react";
+import { Palmtree } from "@/components/page-icons";
 import { VacationView } from "@/components/vacation/vacation-view";
 import { PageHeader } from "@/components/ui";
 

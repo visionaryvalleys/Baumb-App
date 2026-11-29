@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -36,12 +36,12 @@ function rel(path: string) {
 }
 
 describe("user isolation", () => {
-  it("keeps a progress photo under the signed-in user", () => {
+  it("strips progress photos from account JSON", () => {
     const photos = readFileSync(join(root, "src/server/photos.ts"), "utf8");
-    const route = readFileSync(join(root, "src/app/api/photos/[id]/route.ts"), "utf8");
-    expect(photos).toContain("return `users/${userId}/${photoId}.jpg`");
-    expect(route).toContain("readPhoto(user.id, id)");
-    expect(route).not.toMatch(/searchParams\.get\([\"']user/);
+    const data = readFileSync(join(root, "src/app/api/data/route.ts"), "utf8");
+    expect(photos).toContain("stripPhotos");
+    expect(data).toContain("stripPhotos");
+    expect(existsSync(join(root, "src/app/api/photos/[id]/route.ts"))).toBe(false);
   });
 
   it("loads the journal only for the session user", () => {

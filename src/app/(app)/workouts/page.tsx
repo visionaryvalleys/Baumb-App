@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, Plus } from "lucide-react";
+import { Activity, Plus } from "@/components/page-icons";
 import { PageHeader } from "@/components/ui";
 import { WorkoutList } from "@/components/workout-list";
 

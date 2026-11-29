@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Zap } from "lucide-react";
+import { Zap } from "@/components/page-icons";
 import { PageHeader } from "@/components/ui";
 import { WorkoutDesk } from "@/components/workout/workout-desk";
 

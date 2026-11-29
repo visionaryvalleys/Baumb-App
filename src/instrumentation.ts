@@ -1,7 +1,10 @@
+/**
+ * Startup hooks for the Node server only.
+ * Keep database code out of this file. Webpack still follows dynamic imports from here,
+ * and pulling `pg` into the instrumentation graph breaks every page with "Can't resolve 'fs'".
+ */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { addAlertSink, deliverAlert } = await import("@/server/alerts");
-  addAlertSink(deliverAlert);
   if (!process.env.SENTRY_DSN) return;
   const Sentry = await import("@sentry/nextjs");
   Sentry.init({
@@ -20,6 +23,8 @@ export async function register() {
 }
 
 export async function onRequestError(error: unknown) {
-  const { reportUnhandled } = await import("@/server/monitor");
-  await reportUnhandled(error);
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (!process.env.SENTRY_DSN) return;
+  const Sentry = await import("@sentry/nextjs");
+  Sentry.captureException(error);
 }

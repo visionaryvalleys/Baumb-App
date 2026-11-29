@@ -4,10 +4,9 @@ import type { AppState } from "@/lib/types";
 import { getSessionUser } from "@/server/auth";
 import { isUniqueViolation, query } from "@/server/db";
 import { HttpError, assertSameOrigin, errorResponse, readJson } from "@/server/http";
-import { storePhotos } from "@/server/photos";
+import { stripPhotos } from "@/server/photos";
 
-/** Photos may still arrive inline (before they are moved to object storage), so allow a generous document. */
-const MAX_STATE_CHARS = 40_000_000;
+const MAX_STATE_CHARS = 8_000_000;
 
 async function requireUser() {
   const user = await getSessionUser();
@@ -23,7 +22,9 @@ interface DataRow {
 
 function parseState(value: AppState | string | null | undefined): AppState | null {
   if (value == null) return null;
-  return (typeof value === "string" ? JSON.parse(value) : value) as AppState;
+  const state = (typeof value === "string" ? JSON.parse(value) : value) as AppState;
+  if (isJournalEnvelope(state)) return state;
+  return stripPhotos(state);
 }
 
 async function readRow(userId: string): Promise<DataRow | null> {
@@ -63,8 +64,7 @@ export async function PUT(req: NextRequest) {
     if (isJournalEnvelope(body.state)) {
       json = JSON.stringify(body.state);
     } else if (looksLikeState(body.state)) {
-      const stored = await storePhotos(user.id, body.state, previousState && !isJournalEnvelope(previousState) ? previousState : null);
-      json = JSON.stringify(stored);
+      json = JSON.stringify(stripPhotos(body.state));
     } else throw new HttpError(400, "That isn't valid Ostin data.");
 
     let saved: { revision: number } | undefined;
@@ -88,7 +88,7 @@ export async function PUT(req: NextRequest) {
 
     const current = await readRow(user.id);
     return Response.json(
-      { error: "Your data was changed on another device.", state: current ? parseState(current.state_json) : null, revision: current?.revision ?? 0 },
+      { error: "Your data changed on another device. Reloaded the latest copy.", state: current ? parseState(current.state_json) : null, revision: current?.revision ?? 0 },
       { status: 409 },
     );
   } catch (err) {

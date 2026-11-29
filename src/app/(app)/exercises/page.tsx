@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ExerciseLibrary } from "@/components/exercise-library";
-import { Dumbbell } from "lucide-react";
+import { Dumbbell } from "@/components/page-icons";
 import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Exercises" };

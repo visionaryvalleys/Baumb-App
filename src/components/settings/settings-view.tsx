@@ -21,26 +21,8 @@ export function SettingsView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
-  async function exportData() {
-    const photos = await Promise.all(
-      state.photos.map(async (photo) => {
-        if (photo.dataUrl || !photo.objectKey) return photo;
-        try {
-          const res = await fetch(`/api/photos/${encodeURIComponent(photo.id)}`);
-          if (!res.ok) return photo;
-          const dataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            void res.blob().then((blob) => reader.readAsDataURL(blob));
-          });
-          return { ...photo, dataUrl };
-        } catch {
-          return photo;
-        }
-      }),
-    );
-    const blob = new Blob([JSON.stringify({ ...state, photos }, null, 2)], { type: "application/json" });
+  function exportData() {
+    const blob = new Blob([JSON.stringify({ ...state, photos: [] }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -128,7 +110,7 @@ export function SettingsView() {
         {resetOpen && (
           <div role="alertdialog" aria-labelledby="reset-title" className="mt-4 rounded-[14px] border border-danger/40 bg-danger/10 px-4 py-4">
             <p id="reset-title" className="text-[16px] font-semibold text-white">This returns Ostin to the start.</p>
-            <p className="mt-2 text-sm leading-relaxed text-white/70">Workouts, meals, your plan, weigh-ins, photos and G coins are cleared on this device and in your account. Your sign-in stays. This cannot be undone.</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/70">Workouts, meals, your plan, weigh-ins and G coins are cleared on this device and in your account. Your sign-in stays. This cannot be undone.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className="btn-ghost" onClick={() => setResetOpen(false)}>
                 Keep my data
@@ -155,7 +137,7 @@ export function SettingsView() {
           </p>
         )}
         <p className="mt-3 text-xs text-white/45">
-          {state.workouts.length} workouts · {state.meals.length} meal items · {state.weights.length} weigh-ins · {state.measurements.length} measurements · {state.photos.length} photos · {state.events.length} events · {state.plans.length} plan versions · {state.energyRecords.length} saved energy days · {state.weeklyReviews.length} saved reviews — saved to your account.
+          {state.workouts.length} workouts · {state.meals.length} meal items · {state.weights.length} weigh-ins · {state.measurements.length} measurements · {state.events.length} events · {state.plans.length} plan versions · {state.energyRecords.length} saved energy days · {state.weeklyReviews.length} saved reviews — saved to your account.
         </p>
       </Card>
     </div>

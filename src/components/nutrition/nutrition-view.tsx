@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { Trash2, Utensils } from "lucide-react";
 import { calculateDailyNutrition, sumNutrition } from "@/calculations/nutrition";
-import { formatDate } from "@/lib/date";
 import { useDaySummary, useToday } from "@/lib/hooks";
 import { actions, useAppState } from "@/lib/store";
 import type { MealItem, NutritionProfile } from "@/lib/types";
@@ -73,17 +72,17 @@ function mealTitle(items: MealItem[]) {
   return items.map((item) => item.foodName).join(" + ");
 }
 
-function MealRow({ items, timeZone, recent = false }: { items: MealItem[]; timeZone?: string; recent?: boolean }) {
+function MealRow({ items, timeZone }: { items: MealItem[]; timeZone?: string }) {
   const totals = sumNutrition(items);
   return (
-    <article className={cn("flex w-full min-w-0 max-w-full items-center gap-3 rounded-card border border-[#CDCBCA]/15 bg-white/[0.04] px-3 py-3", recent && "bg-white/[0.02]")}>
+    <article className="flex w-full min-w-0 max-w-full items-center gap-3 rounded-card border border-[#CDCBCA]/15 bg-white/[0.04] px-3 py-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#CDCBCA]/20 bg-white/[0.06] text-[#D41514]">
         <Utensils className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className="truncate text-[14px] font-semibold">{mealTitle(items)}</p>
-          <p className="shrink-0 text-[11px] text-white/45">{recent ? formatDate(items[0].date) : clock(items[0].timestamp, timeZone)}</p>
+          <p className="shrink-0 text-[11px] text-white/45">{clock(items[0].timestamp, timeZone)}</p>
         </div>
         <p className="mt-0.5 break-words text-[12px] tabular-nums text-white/60">
           {count(totals.calories)} kcal · {count(totals.proteinG)} g protein · {count(totals.carbsG)} g carbs · {count(totals.fatG)} g fat
@@ -111,7 +110,6 @@ export function NutritionView() {
   const target = summary.info.plan?.targets.nutrition ?? null;
   const eaten: NutritionProfile | null = day.totals;
   const logged = useMemo(() => [...day.items].reverse(), [day.items]);
-  const recent = useMemo(() => meals.filter((meal) => meal.date < date).sort((a, b) => b.timestamp - a.timestamp || b.id.localeCompare(a.id)).slice(0, 6), [date, meals]);
 
   const calories = eaten?.calories ?? 0;
   const calorieTarget = target?.calories ?? 0;
@@ -210,17 +208,6 @@ export function NutritionView() {
         <div className="mt-4">
           <VacationCard today={today} />
         </div>
-      </section>
-
-      <section>
-        <h2 className="mb-2 text-[13px] font-semibold text-white/80">Recent meals</h2>
-        {recent.length === 0 ? (
-          <p className="text-sm text-white/50">Earlier meals show up here after you log them.</p>
-        ) : (
-          <div className="grid min-w-0 gap-2">
-            {recent.map((item) => <MealRow key={item.id} items={[item]} timeZone={profile.timezone} recent />)}
-          </div>
-        )}
       </section>
     </div>
   );

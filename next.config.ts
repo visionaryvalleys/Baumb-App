@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["pg", "@aws-sdk/client-s3", "onnxruntime-node", "sharp"],
+  serverExternalPackages: ["pg", "onnxruntime-node", "sharp"],
   // Lets phones on the same Wi-Fi use the dev server by this PC's LAN address.
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
+  allowedDevOrigins: ["127.0.0.1", "localhost", "192.168.*.*", "10.*.*.*"],
 };
 
 export default nextConfig;

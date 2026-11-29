@@ -1,6 +1,6 @@
 # Ostin — Fitness App
 
-A personal transformation app: onboarding builds a goal-specific calorie, macro, step and workout plan, daily logging tracks what actually happened, and a projection engine estimates how long it will take to reach your target. Accounts and everything users enter are stored in Neon Postgres, progress photos in Cloudflare R2, with an offline cache in the browser, and a cinematic, motorsport-inspired UI. Built with Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4 and Vitest.
+A personal transformation app: onboarding builds a goal-specific calorie, macro, step and workout plan, daily logging tracks what actually happened, and a projection engine estimates how long it will take to reach your target. Accounts and everything users enter are stored in Neon Postgres, with an offline cache in the browser, and a cinematic, motorsport-inspired UI. Built with Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4 and Vitest.
 
 ## Modules
 
@@ -15,7 +15,7 @@ A personal transformation app: onboarding builds a goal-specific calorie, macro,
 | `/nutrition`      | Your own meals of the day (Breakfast, Lunch, Snacks, Dinner by default; add Pre-workout, Post-workout or any other, up to 10), each with inline "Add food": type "5 vada, 3 dosa, 1 katori sambar" and calories, protein, carbs, fat and fibre are calculated from the Indian food database and checked by AI (see below); each food shows its research source and the grams can be typed directly. Logged items can be edited (amount, serving or grams) and their nutrition recalculates. A goal-based daily meal plan (vegetarian, eggetarian or non-veg) sizes each meal to the day's targets; every food can be swapped, the grams you actually eat can be entered (the rest of the meal re-balances) and a whole meal can be logged in one tap. Daily totals vs targets, calories vs goal (surplus moves the goal date, never adds workouts), energy for the day, quick add, vacation card |
 | `/workout`        | Today's session with load suggestions (double progression + RPE, adjusted for recovery, weekly volume, calorie deficit, low logged intake and time away after a break) |
 | `/activity`       | Steps (manual / phone / wearable / health app, optional device calories) and recovery (sleep, HR, HRV)        |
-| `/progress`       | Weight trends and chart, body measurements (plus your own custom ones), progress photos with before/after compare, consistency, volume, strength records |
+| `/progress`       | Weight trends and chart, body measurements (plus your own custom ones), consistency, volume, strength records |
 | `/transformation` | Estimated window and date range, confidence, data quality, factors, and why the estimate changed              |
 | `/calendar`       | Month view of workouts, rest, vacation, injury and missed days; mark rest or injury; add your own events     |
 | `/review`         | Weekly planned vs actual, expenditure and balance, weight and waist change, adaptive check-in, saved past reviews |
@@ -47,7 +47,6 @@ Values in the UI are labelled **recorded**, **calculated**, **estimated** or **p
 ## Accounts and data storage
 
 - **Database**: Neon Postgres through the `pg` driver. Tables are in `db/schema.sql` and are created on first connection: `users` (email, name, scrypt password hash), `sessions` (SHA-256 of the session token, expiry), `user_data` (each user's app data as one JSON document with a revision number), `foods` (the shared food catalogue, per 100 g, with servings and source) and `food_keys` (each normalised food phrase that has been checked, pointing to its `foods` row, or `NULL` for "not a food").
-- **Photos**: progress photos are stored in Cloudflare R2 (`users/<id>/<photo>.jpg`). The account document keeps the key. Without R2 credentials, photo bytes stay inside that document.
 - **Food catalogue**: `GET /api/foods` inserts any foods from `src/data/indian-foods.json` that are missing from `foods` (existing rows are never overwritten, so corrections made in the table stick) and serves the table. The browser keeps a copy so logging works offline.
 - **Sessions**: a random token in an HTTP-only `baumb_session` cookie, valid for 30 days. `src/proxy.ts` sends visitors without a session to `/signin`; the landing page stays public.
 - **Sync**: every change is saved to the browser immediately and to the database about a second later. If the network or database is down, changes are kept and retried; if two devices edit at once, the newer saved copy on the server wins.
@@ -67,10 +66,6 @@ Set `GEMINI_API_KEY` (model `gemini-3.8-flash` by default; Google AI Studio has 
 1. Create a free project at [neon.com](https://neon.com). No credit card is required.
 2. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to the project's pooled connection string.
 3. Start the app. `db/schema.sql` is applied on the first connection.
-
-### Progress photos (Cloudflare R2)
-
-Create a bucket and an API token that can read and write objects, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` in `.env.local`. The free allowance is 10 GB, and downloads are free. Leave those values blank to keep photos inside the Postgres document instead.
 
 ### Indian food data
 

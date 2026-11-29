@@ -2,9 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatDate } from "@/lib/date";
 import { useAppState } from "@/lib/store";
-import type { ProgressPhoto } from "@/lib/types";
 import { OpeningEstimate } from "./progress/opening-estimate";
 import "./archive/archive.css";
 
@@ -29,13 +27,7 @@ const SECTIONS: Frame[] = [
   { id: "vacation", word: "Rest", title: "Vacation", place: "Time away", href: "/vacation", src: "/archive/archive-holiday.jpg", note: "Dates away from training. Missed sessions stay off the record when workouts are paused." },
 ];
 
-function photoSrc(photo: ProgressPhoto) {
-  if (photo.dataUrl) return photo.dataUrl;
-  if (photo.objectKey) return `/api/photos/${encodeURIComponent(photo.id)}`;
-  return "";
-}
-
-/** Home is the photo archive. Each frame opens the same page as its section. */
+/** Home is the section archive. Each frame opens the same page as its section. */
 export function HomeArchive() {
   const state = useAppState();
   const [grid, setGrid] = useState(true);
@@ -44,25 +36,7 @@ export function HomeArchive() {
   const stageRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
 
-  const frames = useMemo<Frame[]>(() => {
-    const photos = [...state.photos]
-      .sort((a, b) => b.date.localeCompare(a.date) || b.timestamp - a.timestamp)
-      .map((photo) => {
-        const src = photoSrc(photo);
-        if (!src) return null;
-        return {
-          id: `photo:${photo.id}`,
-          word: photo.pose.charAt(0).toUpperCase() + photo.pose.slice(1),
-          title: `${photo.pose} · ${formatDate(photo.date)}`,
-          place: "Your photo",
-          href: "/progress",
-          src,
-          note: photo.note || "A progress photo saved on your account.",
-        } satisfies Frame;
-      })
-      .filter((frame): frame is Frame => frame != null);
-    return [...SECTIONS, ...photos];
-  }, [state.photos]);
+  const frames = useMemo<Frame[]>(() => SECTIONS, []);
 
   const frameKey = frames.map((frame) => frame.id).join("|");
   const name = state.profile.firstName || "Ostin";
@@ -252,7 +226,7 @@ export function HomeArchive() {
         <b /><b /><b /><b />
       </button>
       <p className="count">
-        {SECTIONS.length} sections · {frames.length - SECTIONS.length} photos · {name}
+        {SECTIONS.length} sections · {name}
       </p>
 
     </div>

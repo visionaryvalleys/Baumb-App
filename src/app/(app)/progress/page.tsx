@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Medal } from "lucide-react";
+import { Medal } from "@/components/page-icons";
 import { ProgressView } from "@/components/progress-view";
 import { PageHeader } from "@/components/ui";
 

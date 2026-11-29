@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Target } from "lucide-react";
+import { Target } from "@/components/page-icons";
 import { PlanView } from "@/components/plan/plan-view";
 import { PageHeader } from "@/components/ui";
 

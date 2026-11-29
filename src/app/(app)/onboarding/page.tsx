@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "@/components/page-icons";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { PageHeader } from "@/components/ui";
 

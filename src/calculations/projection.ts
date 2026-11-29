@@ -90,13 +90,13 @@ export const REVIEW_WINDOWS: ReviewWindow[] = [
     id: "measurable",
     when: "8–12 weeks",
     title: "Assess measurable changes",
-    focus: "Look at strength, waist, and photos together. How much changes differs from person to person.",
+    focus: "Look at strength, waist, and measurements together. How much changes differs from person to person.",
   },
   {
     id: "overall",
     when: "3–6 months",
     title: "Evaluate the overall transformation",
-    focus: "Compare photos taken the same way, measurements, the weight trend, and training performance, then adjust the long-term plan.",
+    focus: "Compare measurements, the weight trend, and training performance, then adjust the long-term plan.",
   },
 ];
 

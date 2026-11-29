@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, Lock, Pencil, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Lock, Pencil, RotateCcw, X } from "lucide-react";
 import { avoidReason, healthConstraints } from "@/calculations/health";
 import { dayListKey, loadHint, shortenLeft } from "@/calculations/session-day";
 import { stageDayAsk } from "./session-close";
@@ -160,6 +160,13 @@ function bandGlow(band: SetBand) {
   if (band === "lower") return "shadow-[0_0_0_1px_#FF6A1A,0_0_22px_rgba(255,106,26,0.55)]";
   if (band === "target") return "shadow-[0_0_0_1px_#bfd200,0_0_22px_rgba(191,210,0,0.5)]";
   if (band === "growth") return "shadow-[0_0_0_1px_#00f5d4,0_0_28px_rgba(0,245,212,0.7)]";
+  return "";
+}
+
+function bandCard(band: SetBand) {
+  if (band === "lower") return "border-[#FF6A1A]/80 shadow-[0_0_0_1px_rgba(255,106,26,0.7),0_0_26px_rgba(255,106,26,0.35)]";
+  if (band === "target") return "border-[#bfd200]/80 shadow-[0_0_0_1px_rgba(191,210,0,0.75),0_0_26px_rgba(191,210,0,0.32)]";
+  if (band === "growth") return "border-[#00f5d4]/85 shadow-[0_0_0_1px_rgba(0,245,212,0.8),0_0_30px_rgba(0,245,212,0.38)]";
   return "";
 }
 
@@ -698,16 +705,41 @@ export function SplitWorkout({
         const workSteps = steps.map((step, stepIndex) => ({ step, stepIndex })).filter((entry) => !entry.step.warmup);
         const openWork = workSteps.find((entry) => !entry.step.done);
         const visibleWork = warmFinished ? workSteps.filter((entry) => entry.step.done || entry === openWork) : [];
+        const tracksWeight = info?.tracksWeight ?? true;
+        const preview = adviceFor(workouts, item, unit, null, injuries, conditions, body);
+        const topWeight =
+          !tracksWeight
+            ? "Bodyweight"
+            : item.startKg != null && item.startKg > 0
+              ? `${toDisplayWeight(item.startKg, unit)} ${unit}`
+              : preview.weight
+                ? `${preview.weight} ${unit}`
+                : EQUIPMENT_LABEL[info?.equipment ?? "barbell"];
+        const cardActive = !passed && (openCard === index || focus === index);
 
         function stage(step: Step, stepIndex: number, title: string) {
           const warmupsBefore = steps.slice(0, stepIndex).filter((entry) => entry.warmup).length;
           const advice = adviceFor(workouts, item, unit, step.warmup ? warmupsBefore : null, injuries, conditions, body);
           const band = setBand(performedReps(step), item.repsMin, item.repsMax);
           const active = !passed && !step.done;
+          const workSetNumber = steps.slice(0, stepIndex + 1).filter((entry) => !entry.warmup).length;
+          const workSetTotal = steps.filter((entry) => !entry.warmup).length;
           const shownWeight = step.weightTyped ? step.weight : advice.weight;
           const lowReps = Math.min(item.repsMin, item.repsMax);
           const highReps = Math.max(item.repsMin, item.repsMax);
           const targetReps = lowReps === highReps ? highReps : Math.round((lowReps + highReps) / 2);
+          const shownWeightNum = Number(shownWeight) || 0;
+          const shownRepsNum = Number(step.repsTyped ? step.reps : String(advice.reps)) || 0;
+          const hasHistory = !step.warmup && (advice.lastKg != null || advice.lastReps != null);
+          const repeatWeight = advice.lastKg != null ? String(toDisplayWeight(advice.lastKg, unit)) : shownWeight;
+          const repeatReps = advice.lastReps != null ? String(advice.lastReps) : String(advice.reps);
+          const liveBand = step.warmup ? "plain" : setBand(shownRepsNum, item.repsMin, item.repsMax);
+          const livePct = Math.max(0, Math.min(100, (shownRepsNum / Math.max(1, highReps)) * 100));
+          const liveBarColor = liveBand === "growth" ? "#00f5d4" : liveBand === "target" ? "#bfd200" : "#FF6A1A";
+          const liveBadge = liveBand === "growth" ? "Challenge" : liveBand === "target" ? "Target" : "Lower";
+          const liveBadgeColor =
+            liveBand === "growth" ? "border-[#00f5d4]/70 text-[#00f5d4]" : liveBand === "target" ? "border-[#bfd200]/70 text-[#bfd200]" : "border-[#FF6A1A]/70 text-[#FF6A1A]";
+          const liveInputColor = liveBand === "growth" ? "text-[#00f5d4]" : liveBand === "target" ? "text-[#bfd200]" : "text-[#FF6A1A]";
           return (
             <div
               key={step.warmup ? "warmup" : step.label}
@@ -720,23 +752,22 @@ export function SplitWorkout({
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className={cn("text-sm font-semibold", step.warmup ? "text-[#CDCBCA]" : "text-[#F8F9FA]", step.done && "line-through decoration-2")}>{title}</div>
-                  <p className="text-xs text-[#CDCBCA]">
-                    {step.warmup
-                      ? adviceLine(advice, step.warmup, unit)
-                      : loadHint({
-                          tracksWeight: getExercise(item.exerciseId)?.tracksWeight ?? true,
-                          lastKg: advice.lastKg != null ? String(toDisplayWeight(advice.lastKg, unit)) : null,
-                          nextKg: advice.weight || null,
-                          lastReps: advice.lastReps,
-                          reps: advice.reps,
-                          rpe: item.rpeTarget,
-                          unit,
-                        })}
-                  </p>
-                  {!step.warmup && Boolean(advice.weight || advice.reps) && (
-                    <p className="text-xs font-semibold tabular-nums text-[#F8F9FA]">
-                      {advice.weight ? `${advice.weight} ${unit}` : "Bodyweight"} · {advice.reps} reps
+                  <div className={cn("text-sm font-semibold uppercase tracking-[0.14em]", step.warmup ? "text-[#CDCBCA]" : "text-[#9AA0A8]", step.done && "line-through decoration-2")}>
+                    {step.warmup ? title : `Set ${workSetNumber} of ${workSetTotal}`}
+                  </div>
+                  {!hasHistory && (
+                    <p className="text-xs text-[#CDCBCA]">
+                      {step.warmup
+                        ? adviceLine(advice, step.warmup, unit)
+                        : loadHint({
+                            tracksWeight: getExercise(item.exerciseId)?.tracksWeight ?? true,
+                            lastKg: advice.lastKg != null ? String(toDisplayWeight(advice.lastKg, unit)) : null,
+                            nextKg: advice.weight || null,
+                            lastReps: advice.lastReps,
+                            reps: advice.reps,
+                            rpe: item.rpeTarget,
+                            unit,
+                          })}
                     </p>
                   )}
                 </div>
@@ -758,24 +789,124 @@ export function SplitWorkout({
                   </button>
                 )}
               </div>
-              {active && (
-                <div className={cn("mt-2 flex gap-4", restLeft > 0 && restOn === index && "opacity-30")}>
-                  <BigStep
-                    label={unit}
-                    value={shownWeight}
-                    decimal
-                    onChange={(weight) => patch(index, stepIndex, { weight, weightTyped: true })}
-                  />
-                  <BigStep
-                    label="Reps"
-                    value={step.warmup ? String(WARMUP_REPS) : step.repsTyped ? step.reps : String(advice.reps)}
-                    locked={step.warmup}
-                    onChange={(reps) => {
-                      if (step.warmup) return;
-                      patch(index, stepIndex, { reps, repsTyped: true });
+              {hasHistory && (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-[12px] border border-white/10 bg-[#0f1012] px-2.5 py-2">
+                  <div className="min-w-0 flex items-center gap-2 text-[13px] text-[#CDD1D7]">
+                    <RotateCcw className="size-3.5 shrink-0 text-[#A4AAB2]" aria-hidden />
+                    <span className="truncate">
+                      Last time <span className="font-semibold text-[#F8F9FA]">{advice.lastKg != null ? `${toDisplayWeight(advice.lastKg, unit)} ${unit}` : "Bodyweight"}</span>
+                      {advice.lastReps != null ? <> · <span className="font-semibold text-[#F8F9FA]">{advice.lastReps}</span> reps</> : null}
+                      {" "}· RPE {item.rpeTarget}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-full border border-white/10 bg-[#1C1E22] px-3 py-1.5 text-[13px] font-semibold text-[#F8F9FA]"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      patch(index, stepIndex, {
+                        opened: true,
+                        repsTyped: true,
+                        weightTyped: true,
+                        reps: repeatReps,
+                        weight: repeatWeight,
+                      });
                     }}
-                  />
+                  >
+                    Repeat
+                  </button>
                 </div>
+              )}
+              {active && (
+                <>
+                  {step.warmup ? (
+                    <div className={cn("mt-2 flex gap-4", restLeft > 0 && restOn === index && "opacity-30")}>
+                      <BigStep
+                        label={unit}
+                        value={shownWeight}
+                        decimal
+                        onChange={(weight) => patch(index, stepIndex, { weight, weightTyped: true })}
+                      />
+                      <BigStep
+                        label="Reps"
+                        value={String(WARMUP_REPS)}
+                        locked
+                        onChange={() => {}}
+                      />
+                    </div>
+                  ) : (
+                    <div className={cn("mt-3 grid grid-cols-2 gap-3", restLeft > 0 && restOn === index && "opacity-30")}>
+                      <div className="rounded-[14px] border border-white/10 bg-[#11161d] px-3 py-2.5">
+                        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9AA0A8]">{unit}</p>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            onClick={() => patch(index, stepIndex, { weight: String(Math.max(0, Math.round((shownWeightNum - 2.5) * 10) / 10)), weightTyped: true })}
+                          >
+                            -
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            enterKeyHint="done"
+                            autoComplete="off"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            aria-label={`${title} ${unit}`}
+                            className="w-full bg-transparent text-center text-[2.05rem] font-semibold leading-none text-[#F8F9FA] outline-none"
+                            value={shownWeight}
+                            onFocus={(event) => requestAnimationFrame(() => event.currentTarget.select())}
+                            onChange={(event) => patch(index, stepIndex, { weight: typedNumber(event.target.value, true), weightTyped: true })}
+                          />
+                          <button
+                            type="button"
+                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            onClick={() => patch(index, stepIndex, { weight: String(Math.max(0, Math.round((shownWeightNum + 2.5) * 10) / 10)), weightTyped: true })}
+                          >
+                            +
+                          </button>
+                        </div>
+                        <p className="mt-1 text-center text-[12px] font-semibold text-[#9AA0A8]">± 2.5 {unit}</p>
+                      </div>
+                      <div className="rounded-[14px] border border-white/10 bg-[#11161d] px-3 py-2.5">
+                        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9AA0A8]">Reps</p>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            onClick={() => patch(index, stepIndex, { reps: String(Math.max(0, shownRepsNum - 1)), repsTyped: true })}
+                          >
+                            -
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            enterKeyHint="done"
+                            autoComplete="off"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            aria-label={`${title} reps`}
+                            className={cn("w-full bg-transparent text-center text-[2.05rem] font-semibold leading-none outline-none", liveInputColor)}
+                            value={step.repsTyped ? step.reps : String(advice.reps)}
+                            onFocus={(event) => requestAnimationFrame(() => event.currentTarget.select())}
+                            onChange={(event) => patch(index, stepIndex, { reps: typedNumber(event.target.value, false), repsTyped: true })}
+                          />
+                          <button
+                            type="button"
+                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            onClick={() => patch(index, stepIndex, { reps: String(shownRepsNum + 1), repsTyped: true })}
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="mt-1 flex justify-center">
+                          <span className={cn("rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]", liveBadgeColor)}>{liveBadge}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
               {active && !step.warmup && shownWeight && (
                 <p className="mt-2 text-[13px] leading-relaxed text-white/70">
@@ -792,12 +923,32 @@ export function SplitWorkout({
                   )}
                 </p>
               )}
-              {active && !step.warmup && band !== "plain" && band !== "growth" && (
-                <p className={cn("mt-2 text-sm font-semibold", bandText(band))}>
-                  {band === "target"
-                    ? `${Math.max(item.repsMin, item.repsMax)} reps makes it a Challenge set with the same weight.`
-                    : bandName(band)}
-                </p>
+              {active && !step.warmup && !step.ready && (
+                <div className="mt-3">
+                  <div className="h-1.5 rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full shadow-[0_0_10px_color-mix(in_srgb,var(--bar)_70%,transparent)]"
+                      style={{ width: `${Math.max(8, livePct)}%`, background: liveBarColor, ["--bar" as string]: liveBarColor }}
+                    />
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em]">
+                    <span className="text-[#FF6A1A]">Lower</span>
+                    <span className="text-[#bfd200]">{targetReps} Target</span>
+                    <span className="text-[#00f5d4]">{highReps} Challenge</span>
+                  </div>
+                  {liveBand !== "lower" && liveBand !== "plain" && (
+                    <div
+                      className={cn(
+                        "mt-2 rounded-[12px] border px-3 py-2",
+                        liveBand === "growth" ? "border-[#00f5d4]/70 bg-[#0b1a19]" : "border-[#bfd200]/70 bg-[#101a11]",
+                      )}
+                    >
+                      <p className={cn("text-[13px] font-semibold", liveBand === "growth" ? "text-[#00f5d4]" : "text-[#d7ea34]")}>
+                        {liveBand === "growth" ? "Challenge reached. Keep form strict for quality reps." : "On target. Add reps toward the challenge."}
+                      </p>
+                    </div>
+                  )}
+                </div>
               )}
               {active && step.ready && (
                 <div className="mt-3">
@@ -827,7 +978,7 @@ export function SplitWorkout({
                     </>
                   )}
                   <button type="button" className={cn("btn-base mt-3 h-11 w-full rounded-[0.75rem]! text-sm", bandButton(band))} onClick={() => submitStep(index, stepIndex)}>
-                    Submit Set
+                    {step.warmup ? "Submit Warm-up" : "Submit Set"}
                   </button>
                 </div>
               )}
@@ -838,12 +989,38 @@ export function SplitWorkout({
         const warmIndex = steps.findIndex((step) => step.warmup && !step.done);
         const warmStep = warmIndex >= 0 ? steps[warmIndex] : null;
         return (
-          <section id={`exercise-card-${index}`} key={`${item.exerciseId}-${index}`} className={cn("relative scroll-mt-24 rounded-card border border-[#CDCBCA]/15 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-4", !passed && bandGlow(cardBand))} onClick={() => setFocus(index)}>
+          <section
+            id={`exercise-card-${index}`}
+            key={`${item.exerciseId}-${index}`}
+            className={cn(
+              "relative scroll-mt-24 rounded-[20px] border bg-[#121314] px-3.5 py-3.5 transition-all",
+              !passed && cardBand !== "plain" ? bandCard(cardBand) : cardActive ? "border-[#D41514]/75 shadow-[0_0_0_1px_rgba(212,21,20,0.45),0_0_22px_rgba(212,21,20,0.22)]" : "border-white/10",
+              !passed && bandGlow(cardBand),
+            )}
+            onClick={() => setFocus(index)}
+          >
             <div className="flex items-start justify-between gap-3">
-              <h3 className={cn("min-w-0 text-2xl font-semibold text-[#F8F9FA]", (passed || complete) && "line-through decoration-2")}>{info?.name ?? item.exerciseId}</h3>
+              <div className="min-w-0 flex items-center gap-3">
+                <span
+                  className={cn(
+                    "inline-flex h-10 min-w-10 items-center justify-center rounded-[12px] border px-2 text-base font-semibold tabular-nums",
+                    cardActive ? "border-[#D41514]/70 bg-[#D41514] text-[#F8F9FA]" : "border-white/10 bg-white/[0.03] text-[#8E949B]",
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <div className="min-w-0">
+                  <h3 className={cn("truncate text-[1.38rem] leading-[1.12] font-semibold text-[#F8F9FA]", (passed || complete) && "line-through decoration-2")}>
+                    {info?.name ?? item.exerciseId}
+                  </h3>
+                  <p className="mt-0.5 text-[0.84rem] font-medium text-[#AEB3BA]">
+                    {item.sets} sets · {item.repsMax} reps · {topWeight}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                className="grid size-9 shrink-0 place-items-center rounded-md text-[#F8F9FA]"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-[#D4D8DE]"
                 aria-expanded={openCard === index}
                 aria-label={openCard === index ? "Close exercise" : "Open exercise"}
                 onClick={(event) => {

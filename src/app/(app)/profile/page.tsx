@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProfileSettings } from "@/components/profile-settings";
-import { UserRound } from "lucide-react";
+import { UserRound } from "@/components/page-icons";
 import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Profile" };

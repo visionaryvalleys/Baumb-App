@@ -131,7 +131,7 @@ export function normalizeState(raw: Partial<AppState> | null | undefined): AppSt
     dayOverrides: raw.dayOverrides ?? [],
     projections: raw.projections ?? [],
     measurementFields: raw.measurementFields ?? [],
-    photos: raw.photos ?? [],
+    photos: [],
     events: raw.events ?? [],
     energyRecords: raw.energyRecords ?? [],
     weeklyReviews: raw.weeklyReviews ?? [],
@@ -462,15 +462,12 @@ export const actions = {
     setState((s) => ({ ...s, measurementFields: s.measurementFields.filter((f) => f.id !== id) }));
   },
 
-  /** Returns false (and keeps nothing) when the photo doesn't fit in browser storage. */
-  addPhoto(photo: ProgressPhoto): boolean {
-    const before = getSnapshot();
-    const ok = setState((s) => ({ ...s, photos: [...s.photos, photo].sort(byDate) }));
-    if (!ok) setState(() => before);
-    return ok;
+  /** Progress photos are not supported. Kept so older clients calling this no-op safely. */
+  addPhoto(_photo: ProgressPhoto): boolean {
+    return false;
   },
-  deletePhoto(id: string) {
-    setState((s) => ({ ...s, photos: s.photos.filter((p) => p.id !== id) }));
+  deletePhoto(_id: string) {
+    setState((s) => (s.photos.length ? { ...s, photos: [] } : s));
   },
 
   addEvent(event: CalendarEvent) {

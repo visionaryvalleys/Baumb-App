@@ -158,7 +158,6 @@ export function WorkoutForm() {
   const day = programmeDay(worked, days);
   const todaySplitId = splits[day - 1] ?? splits[0];
   const todaySplitLabel = splitLabel(todaySplitId);
-  const place = goal?.trainingPlace ?? null;
   const latestKg = [...weights].sort((a, b) => b.date.localeCompare(a.date))[0]?.weightKg ?? null;
   const [duration, setDuration] = useState(75);
   const [live, setLive] = useState<ReturnType<typeof buildSplitSession> | null>(null);
@@ -171,10 +170,10 @@ export function WorkoutForm() {
   const sessionAt = useRef(Date.now());
   const left = unfinishedToday(workouts, today);
 
-  function choosePlace(next: "gym" | "home") {
+  function ensureGym() {
     if (!goal) return;
-    if (goal.trainingPlace === next) return;
-    actions.setTrainingPlace(next, initialSplits(days, next));
+    if (goal.trainingPlace === "gym") return;
+    actions.setTrainingPlace("gym", initialSplits(days, "gym"));
   }
 
   function record(exercises: WorkoutExercise[], status: "completed" | "partial") {
@@ -199,7 +198,7 @@ export function WorkoutForm() {
 
   function sessionPlan() {
     const bodyWeight = plans.find((plan) => plan.id === activePlanId)?.bodyWeightKg ?? latestKg ?? 75;
-    const access = place === "home" ? "bodyweight" : place === "gym" ? "full_gym" : profile.equipment;
+    const access = "full_gym";
     const savedDay = goal?.dayRoutines?.[day - 1];
     const sameDay = savedDay && savedDay.splitId === todaySplitId && savedDay.exercises.length > 0 ? savedDay.exercises : null;
     return (
@@ -256,6 +255,7 @@ export function WorkoutForm() {
       setError("Finish signup so Ostin knows the days in your programme.");
       return;
     }
+    ensureGym();
     sessionAt.current = Date.now();
     const notes = healthConstraints(profile.injuries, profile.conditions).flags.map((flag) => flag.message);
     let last = "";
@@ -305,22 +305,14 @@ export function WorkoutForm() {
     )}
     {(!live || paused) && (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        {(["gym", "home"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={place === option}
-            onClick={() => choosePlace(option)}
-            className={cn(
-              "min-h-28 rounded-card border-2 border-dotted text-lg font-semibold tracking-[0.18em]",
-              place === option ? "border-[#D41514] bg-[#D41514]/10 text-[#F8F9FA] shadow-[0_0_22px_rgba(212,21,20,0.35)]" : "border-[#CDCBCA]/35 bg-white/[0.03] text-[#CDCBCA]",
-            )}
-          >
-            {option === "gym" ? "GYM" : "HOME"}
-          </button>
-        ))}
-      </div>
+      <button
+        type="button"
+        aria-pressed={true}
+        onClick={ensureGym}
+        className="min-h-28 w-full rounded-card border-2 border-dotted border-[#D41514] bg-[#D41514]/10 text-lg font-semibold tracking-[0.18em] text-[#F8F9FA] shadow-[0_0_22px_rgba(212,21,20,0.35)]"
+      >
+        GYM
+      </button>
       <SessionBoard />
       <Card>
         <DurationBar value={duration} onChange={(minutes) => setDuration(sessionMinutes(minutes))} />

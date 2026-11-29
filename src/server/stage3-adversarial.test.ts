@@ -17,7 +17,7 @@ vi.mock("@/server/auth", () => ({
 }));
 
 vi.mock("@/server/nutrition/seed", () => ({ ensureReferenceFoods: vi.fn(async () => undefined) }));
-vi.mock("@/server/photos", () => ({ storePhotos: vi.fn(async (_id: string, state: unknown) => state) }));
+vi.mock("@/server/photos", () => ({ stripPhotos: (state: unknown) => state }));
 vi.mock("@/server/meal-estimate", () => ({
   estimateMeal: vi.fn(),
   readMealImage: () => undefined,

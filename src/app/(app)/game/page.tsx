@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Map } from "lucide-react";
+import { Map } from "@/components/page-icons";
 import { GameView } from "@/components/game/game-view";
 import { PageHeader } from "@/components/ui";
 

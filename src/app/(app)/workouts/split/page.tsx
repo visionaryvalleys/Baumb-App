@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Dumbbell } from "lucide-react";
+import { Dumbbell } from "@/components/page-icons";
 import { SplitDays } from "@/components/workout/split-days";
 
 export const metadata: Metadata = { title: "Set the split" };

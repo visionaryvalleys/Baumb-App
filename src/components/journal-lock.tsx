@@ -77,7 +77,7 @@ export function JournalSetupCard() {
             }
           }}
         >
-          <p className="text-sm leading-relaxed text-white/70">The passphrase encrypts meals, workouts, and photos before they are saved. Ostin does not store it. Losing it means the saved journal cannot be opened.</p>
+          <p className="text-sm leading-relaxed text-white/70">The passphrase encrypts meals and workouts before they are saved. Ostin does not store it. Losing it means the saved journal cannot be opened.</p>
           <label className="grid gap-1.5 text-sm text-white/70">
             Passphrase
             <input type="password" autoComplete="new-password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className="h-11 rounded-control bg-white/[0.04] px-3 text-white ring-1 ring-inset ring-white/10" />
