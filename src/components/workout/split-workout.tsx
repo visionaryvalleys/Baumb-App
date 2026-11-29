@@ -856,7 +856,10 @@ export function SplitWorkout({
                             aria-label={`${title} ${unit}`}
                             className="w-full bg-transparent text-center text-[2.05rem] font-semibold leading-none text-[#F8F9FA] outline-none"
                             value={shownWeight}
-                            onFocus={(event) => requestAnimationFrame(() => event.currentTarget.select())}
+                            onFocus={(event) => {
+                              const field = event.currentTarget;
+                              requestAnimationFrame(() => field.select());
+                            }}
                             onChange={(event) => patch(index, stepIndex, { weight: typedNumber(event.target.value, true), weightTyped: true })}
                           />
                           <button
@@ -889,7 +892,10 @@ export function SplitWorkout({
                             aria-label={`${title} reps`}
                             className={cn("w-full bg-transparent text-center text-[2.05rem] font-semibold leading-none outline-none", liveInputColor)}
                             value={step.repsTyped ? step.reps : String(advice.reps)}
-                            onFocus={(event) => requestAnimationFrame(() => event.currentTarget.select())}
+                            onFocus={(event) => {
+                              const field = event.currentTarget;
+                              requestAnimationFrame(() => field.select());
+                            }}
                             onChange={(event) => patch(index, stepIndex, { reps: typedNumber(event.target.value, false), repsTyped: true })}
                           />
                           <button

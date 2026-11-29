@@ -1,15 +1,29 @@
 "use client";
 
+import { useRef } from "react";
 import { Check } from "lucide-react";
 import { EQUIPMENT_LABELS, EXPERIENCE_DETAILS, EXPERIENCE_LABELS, GOAL_LIST, LIFESTYLE_LABELS, SPLIT_OPTIONS, goalConfig } from "@/data/goals";
 import { STRENGTH_LEVELS, strengthProfile, strengthTestLifts, type StrengthLevel } from "@/calculations/strength";
 import { bmi } from "@/calculations/targets";
-import { MAX_SESSION_MINUTES, MIN_SESSION_MINUTES } from "@/calculations/workout";
 import { nameDiscouraged } from "@/lib/board-name";
 import { deviceTimezone } from "@/lib/date";
 import type { EquipmentAccess, Experience, Goal, GoalType, HealthCondition, InjuryArea, Lifestyle, Profile, Sex, SplitPreference, StrengthTest, UnitSystem } from "@/lib/types";
 import { cmToFeetInches, feetInchesToCm, fromDisplayWeight, toDisplayWeight, weightUnit } from "@/lib/units";
 import { Segmented, SectionLabel, cn } from "../ui";
+
+const SESSION_STOPS = [30, 45, 60, 75, 90, 105, 120] as const;
+const DAYS_STOPS = [1, 2, 3, 4, 5, 6] as const;
+const RECOMMENDED_SESSION = 75;
+
+function nearestSessionStop(value: number) {
+  if ((SESSION_STOPS as readonly number[]).includes(value)) return value;
+  return SESSION_STOPS.reduce((best, minutes) => (Math.abs(minutes - value) < Math.abs(best - value) ? minutes : best));
+}
+
+function nearestDaysStop(value: number) {
+  if ((DAYS_STOPS as readonly number[]).includes(value)) return value;
+  return DAYS_STOPS.reduce((best, days) => (Math.abs(days - value) < Math.abs(best - value) ? days : best));
+}
 
 export interface ProfileDraft {
   firstName: string;
@@ -71,7 +85,7 @@ export function goalToDraft(g: Goal | null, unit: UnitSystem): GoalDraft {
     targetBodyFat: g?.targetBodyFatPct != null ? String(g.targetBodyFatPct) : "",
     experience: g?.experience ?? "beginner",
     daysPerWeek: g?.daysPerWeek ?? 3,
-    sessionMinutes: g?.sessionMinutes ?? 60,
+    sessionMinutes: g?.sessionMinutes ?? RECOMMENDED_SESSION,
     split: g?.split ?? "auto",
     tests: Object.fromEntries(
       (g?.strengthTests ?? []).map((t) => [t.exerciseId, { weight: t.weightKg ? String(toDisplayWeight(t.weightKg, weightUnit(unit))) : "", reps: String(t.reps) }]),
@@ -467,6 +481,37 @@ export function HealthFields({ d, set, errors }: { d: ProfileDraft; set: Setter<
 }
 
 export function TrainingFields({ g, set, d, setProfile }: { g: GoalDraft; set: Setter<GoalDraft>; d: ProfileDraft; setProfile: Setter<ProfileDraft> }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const daysTrackRef = useRef<HTMLDivElement>(null);
+  const sessionValue = nearestSessionStop(g.sessionMinutes);
+  const sessionIndex = Math.max(0, SESSION_STOPS.findIndex((minutes) => minutes === sessionValue));
+  const daysValue = nearestDaysStop(g.daysPerWeek);
+  const daysIndex = Math.max(0, DAYS_STOPS.findIndex((days) => days === daysValue));
+
+  function indexFromClientX(clientX: number) {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 16) return sessionIndex;
+    const usable = rect.width - 16;
+    const x = Math.min(usable, Math.max(0, clientX - rect.left - 8));
+    return Math.round((x / usable) * (SESSION_STOPS.length - 1));
+  }
+
+  function daysIndexFromClientX(clientX: number) {
+    const rect = daysTrackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 16) return daysIndex;
+    const usable = rect.width - 16;
+    const x = Math.min(usable, Math.max(0, clientX - rect.left - 8));
+    return Math.round((x / usable) * (DAYS_STOPS.length - 1));
+  }
+
+  function pickSession(clientX: number) {
+    set("sessionMinutes", SESSION_STOPS[indexFromClientX(clientX)]);
+  }
+
+  function pickDays(clientX: number) {
+    set("daysPerWeek", DAYS_STOPS[daysIndexFromClientX(clientX)]);
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -480,19 +525,73 @@ export function TrainingFields({ g, set, d, setProfile }: { g: GoalDraft; set: S
         />
       </div>
       <div>
-        <label htmlFor="days-per-week" className="label">
-          Workout days per week: <span className="font-semibold text-white">{g.daysPerWeek}</span>
-        </label>
-        <input
+        <div className="mb-1 flex items-baseline justify-between gap-3">
+          <label id="days-per-week-label" htmlFor="days-per-week" className="label">
+            Workout days per week
+          </label>
+          <span className="text-sm font-semibold tabular-nums text-[#F8F9FA]">{daysValue}</span>
+        </div>
+        <div
+          ref={daysTrackRef}
           id="days-per-week"
-          type="range"
-          min={1}
-          max={7}
-          step={1}
-          value={g.daysPerWeek}
-          onChange={(e) => set("daysPerWeek", Number(e.target.value))}
-          className="w-full accent-[var(--color-brand)]"
-        />
+          role="slider"
+          tabIndex={0}
+          aria-labelledby="days-per-week-label"
+          aria-valuemin={DAYS_STOPS[0]}
+          aria-valuemax={DAYS_STOPS[DAYS_STOPS.length - 1]}
+          aria-valuenow={daysValue}
+          aria-valuetext={`${daysValue} days per week`}
+          className="relative h-11 touch-none select-none"
+          onClick={(e) => pickDays(e.clientX)}
+          onPointerDown={(e) => {
+            pickDays(e.clientX);
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // A tap still selects the nearest stop when capture is unavailable.
+            }
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) pickDays(e.clientX);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowLeft" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1;
+            set("daysPerWeek", DAYS_STOPS[Math.min(DAYS_STOPS.length - 1, Math.max(0, daysIndex + step))]);
+          }}
+        >
+          <div className="absolute left-2 right-2 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white/15" />
+          <div
+            className="absolute left-2 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-brand"
+            style={{ width: `calc((100% - 16px) * ${daysIndex / (DAYS_STOPS.length - 1)})` }}
+          />
+          {DAYS_STOPS.map((days, i) => (
+            <span
+              key={days}
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full",
+                i === daysIndex ? "size-5 bg-[#F8F9FA] ring-4 ring-brand" : i < daysIndex ? "size-2.5 bg-brand" : "size-2.5 bg-white/45",
+              )}
+              style={{ left: `calc(8px + (100% - 16px) * ${i / (DAYS_STOPS.length - 1)})` }}
+            />
+          ))}
+        </div>
+        <div className="relative h-4">
+          {DAYS_STOPS.map((days, i) => (
+            <span
+              key={days}
+              className={cn(
+                "absolute -translate-x-1/2 text-[10px] tabular-nums",
+                days === daysValue ? "font-semibold text-[#F8F9FA]" : "text-[#CDCBCA]",
+              )}
+              style={{ left: `calc(8px + (100% - 16px) * ${i / (DAYS_STOPS.length - 1)})` }}
+            >
+              {days}
+            </span>
+          ))}
+        </div>
       </div>
       <div>
         <span className="label">Workout structure</span>
@@ -505,19 +604,73 @@ export function TrainingFields({ g, set, d, setProfile }: { g: GoalDraft; set: S
         />
       </div>
       <div>
-        <label htmlFor="session-min" className="label">
-          Time per session: <span className="font-semibold text-white">{g.sessionMinutes} min</span> (warm-up, rest and transitions included)
-        </label>
-        <input
+        <div className="mb-1 flex items-baseline justify-between gap-3">
+          <label id="session-min-label" htmlFor="session-min" className="label">
+            Time per session <span className="font-normal text-white/55">(warm-up, rest and transitions included)</span>
+          </label>
+          <span className="text-sm font-semibold tabular-nums text-[#F8F9FA]">{sessionValue} minutes</span>
+        </div>
+        <div
+          ref={trackRef}
           id="session-min"
-          type="range"
-          min={MIN_SESSION_MINUTES}
-          max={MAX_SESSION_MINUTES}
-          step={5}
-          value={g.sessionMinutes}
-          onChange={(e) => set("sessionMinutes", Number(e.target.value))}
-          className="w-full accent-[var(--color-brand)]"
-        />
+          role="slider"
+          tabIndex={0}
+          aria-labelledby="session-min-label"
+          aria-valuemin={SESSION_STOPS[0]}
+          aria-valuemax={SESSION_STOPS[SESSION_STOPS.length - 1]}
+          aria-valuenow={sessionValue}
+          aria-valuetext={`${sessionValue} minutes${sessionValue === RECOMMENDED_SESSION ? ", recommended" : ""}`}
+          className="relative h-11 touch-none select-none"
+          onClick={(e) => pickSession(e.clientX)}
+          onPointerDown={(e) => {
+            pickSession(e.clientX);
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // A tap still selects the nearest stop when capture is unavailable.
+            }
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) pickSession(e.clientX);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowLeft" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1;
+            set("sessionMinutes", SESSION_STOPS[Math.min(SESSION_STOPS.length - 1, Math.max(0, sessionIndex + step))]);
+          }}
+        >
+          <div className="absolute left-2 right-2 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white/15" />
+          <div
+            className="absolute left-2 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-brand"
+            style={{ width: `calc((100% - 16px) * ${sessionIndex / (SESSION_STOPS.length - 1)})` }}
+          />
+          {SESSION_STOPS.map((minutes, i) => (
+            <span
+              key={minutes}
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full",
+                i === sessionIndex ? "size-5 bg-[#F8F9FA] ring-4 ring-brand" : i < sessionIndex ? "size-2.5 bg-brand" : "size-2.5 bg-white/45",
+              )}
+              style={{ left: `calc(8px + (100% - 16px) * ${i / (SESSION_STOPS.length - 1)})` }}
+            />
+          ))}
+        </div>
+        <div className="relative h-4">
+          {SESSION_STOPS.map((minutes, i) => (
+            <span
+              key={minutes}
+              className={cn(
+                "absolute -translate-x-1/2 text-[10px] tabular-nums",
+                minutes === sessionValue ? "font-semibold text-[#F8F9FA]" : minutes === RECOMMENDED_SESSION ? "font-semibold text-brand" : "text-[#CDCBCA]",
+              )}
+              style={{ left: `calc(8px + (100% - 16px) * ${i / (SESSION_STOPS.length - 1)})` }}
+            >
+              {minutes}
+            </span>
+          ))}
+        </div>
       </div>
       <div>
         <span className="label">Equipment</span>
