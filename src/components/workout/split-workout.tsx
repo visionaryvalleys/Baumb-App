@@ -841,7 +841,7 @@ export function SplitWorkout({
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            className="grid size-6 shrink-0 place-items-center text-[16px] leading-none text-[#CDCBCA]"
                             onClick={() => patch(index, stepIndex, { weight: String(Math.max(0, Math.round((shownWeightNum - 2.5) * 10) / 10)), weightTyped: true })}
                           >
                             -
@@ -861,7 +861,7 @@ export function SplitWorkout({
                           />
                           <button
                             type="button"
-                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            className="grid size-6 shrink-0 place-items-center text-[16px] leading-none text-[#CDCBCA]"
                             onClick={() => patch(index, stepIndex, { weight: String(Math.max(0, Math.round((shownWeightNum + 2.5) * 10) / 10)), weightTyped: true })}
                           >
                             +
@@ -874,7 +874,7 @@ export function SplitWorkout({
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            className="grid size-6 shrink-0 place-items-center text-[16px] leading-none text-[#CDCBCA]"
                             onClick={() => patch(index, stepIndex, { reps: String(Math.max(0, shownRepsNum - 1)), repsTyped: true })}
                           >
                             -
@@ -894,7 +894,7 @@ export function SplitWorkout({
                           />
                           <button
                             type="button"
-                            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-[22px] leading-none text-[#CDCBCA]"
+                            className="grid size-6 shrink-0 place-items-center text-[16px] leading-none text-[#CDCBCA]"
                             onClick={() => patch(index, stepIndex, { reps: String(shownRepsNum + 1), repsTyped: true })}
                           >
                             +
